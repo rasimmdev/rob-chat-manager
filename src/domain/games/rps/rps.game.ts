@@ -2,27 +2,31 @@
  * Rock-Paper-Scissors game logic — pure, no side effects.
  */
 
-import type { UserRef } from "@core/types.js";
+import type { RpsChallenge, RpsChoice, UserRef } from "@core/types.js";
 import { GAMES } from "@config/constants.js";
-import { randomInt } from "@core/utils.js";
 
-export type RpsChoice = "rock" | "paper" | "scissors";
+export type { RpsChoice };
+export type RpsChallengeState = RpsChallenge;
 
-export interface RpsChallengeState {
-  from: UserRef;
-  to: UserRef;
-  bet: number;
-  fromChoice: RpsChoice | null;
-  toChoice: RpsChoice | null;
-  at: number;
-}
-
-export function createRpsChallenge(from: UserRef, to: UserRef, bet: number): RpsChallengeState {
-  return { from, to, bet, fromChoice: null, toChoice: null, at: Math.floor(Date.now() / 1000) };
+export function createRpsChallenge(
+  from: UserRef,
+  to: UserRef,
+  bet: number,
+): RpsChallengeState {
+  return {
+    from,
+    to,
+    bet,
+    fromChoice: null,
+    toChoice: null,
+    at: Math.floor(Date.now() / 1000),
+  };
 }
 
 export function isExpired(challenge: RpsChallengeState): boolean {
-  return Math.floor(Date.now() / 1000) - challenge.at > GAMES.RPS.CHALLENGE_TTL_S;
+  return (
+    Math.floor(Date.now() / 1000) - challenge.at > GAMES.RPS.CHALLENGE_TTL_S
+  );
 }
 
 export function parseChoice(input: string): RpsChoice | null {
@@ -33,7 +37,10 @@ export function parseChoice(input: string): RpsChoice | null {
   return null;
 }
 
-export function resolveRps(choice1: RpsChoice, choice2: RpsChoice): "player1" | "player2" | "draw" {
+export function resolveRps(
+  choice1: RpsChoice,
+  choice2: RpsChoice,
+): "player1" | "player2" | "draw" {
   if (choice1 === choice2) return "draw";
   if (
     (choice1 === "rock" && choice2 === "scissors") ||

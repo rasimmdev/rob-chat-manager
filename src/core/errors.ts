@@ -32,7 +32,10 @@ export class PermissionError extends BotError {
 
 export class NotFoundError extends BotError {
   constructor(resource: string, identifier: string | number) {
-    super(`${resource} not found: ${identifier}`, "NOT_FOUND", { resource, identifier });
+    super(`${resource} not found: ${identifier}`, "NOT_FOUND", {
+      resource,
+      identifier,
+    });
     this.name = "NotFoundError";
   }
 }
@@ -51,12 +54,16 @@ export class TelegramApiError extends BotError {
     public readonly errorCode: number,
     public readonly parameters?: { retry_after: number },
   ) {
-    super(`Telegram API error (${method}): ${description}`, "TELEGRAM_API_ERROR", {
-      method,
-      description,
-      errorCode,
-      parameters,
-    });
+    super(
+      `Telegram API error (${method}): ${description}`,
+      "TELEGRAM_API_ERROR",
+      {
+        method,
+        description,
+        errorCode,
+        parameters,
+      },
+    );
     this.name = "TelegramApiError";
   }
 
@@ -65,17 +72,23 @@ export class TelegramApiError extends BotError {
   }
 
   get retryAfterMs(): number {
-    return this.parameters?.retry_after ? this.parameters.retry_after * 1000 : 1000;
+    return this.parameters?.retry_after
+      ? this.parameters.retry_after * 1000
+      : 1000;
   }
 }
 
 export class KvError extends BotError {
   constructor(operation: string, key: string, cause?: Error) {
-    super(`KV ${operation} failed for key "${key}": ${cause?.message ?? "unknown"}`, "KV_ERROR", {
-      operation,
-      key,
-      cause: cause?.message,
-    });
+    super(
+      `KV ${operation} failed for key "${key}": ${cause?.message ?? "unknown"}`,
+      "KV_ERROR",
+      {
+        operation,
+        key,
+        cause: cause?.message,
+      },
+    );
     this.name = "KvError";
     this.cause = cause;
   }

@@ -119,7 +119,8 @@ export interface TgSticker {
 
 export interface TgChatMember {
   user: TgUser;
-  status: "creator" | "administrator" | "member" | "restricted" | "left" | "kicked";
+  status:
+    "creator" | "administrator" | "member" | "restricted" | "left" | "kicked";
   can_restrict_members?: boolean;
   until_date?: number;
 }
@@ -215,9 +216,9 @@ export interface ExpiryEntry {
 
 /** Card duel challenge */
 export interface CardChallenge {
-  from: UserRef;
-  to: UserRef;
-  amount: number;
+  challenger: UserRef;
+  target: UserRef;
+  bet: number;
   at: number; // unix seconds
 }
 
@@ -225,7 +226,7 @@ export interface CardChallenge {
 export interface RpsChallenge {
   from: UserRef;
   to: UserRef;
-  amount: number;
+  bet: number;
   fromChoice: RpsChoice | null;
   toChoice: RpsChoice | null;
   at: number;
@@ -233,14 +234,20 @@ export interface RpsChallenge {
 
 export type RpsChoice = "rock" | "paper" | "scissors";
 
+/** Quiz question */
+export interface QuizQuestion {
+  id: string;
+  question: string;
+  options: string[];
+  correctIndex: number; // 0-based
+  category?: string;
+}
+
 /** Quiz session */
 export interface QuizSession {
   userId: number;
   chatId: number;
-  questionId: string;
-  question: string;
-  options: string[];
-  correctIndex: number;
+  question: QuizQuestion;
   streak: number;
   at: number; // unix seconds
 }
@@ -282,13 +289,23 @@ export interface Env {
   BOT_KV: KVNamespace;
 }
 
+/** Telegram chat administrators list */
+export type TgChatAdministrators = TgChatMember[];
+
 /** KV namespace interface (subset we use) */
 export interface KVNamespace {
   get(key: string, type?: "text"): Promise<string | null>;
   get(key: string, type: "json"): Promise<unknown>;
-  put(key: string, value: string): Promise<void>;
+  put(
+    key: string,
+    value: string,
+    options?: { expirationTtl?: number; expiration?: number },
+  ): Promise<void>;
   delete(key: string): Promise<void>;
-  list(options?: { prefix?: string; limit?: number }): Promise<{ keys: { name: string }[] }>;
+  list(options?: {
+    prefix?: string;
+    limit?: number;
+  }): Promise<{ keys: { name: string }[] }>;
 }
 
 /** Result of a command handler */

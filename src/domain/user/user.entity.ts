@@ -35,7 +35,11 @@ export function claimDaily(user: User, now: number): User {
   };
 }
 
-export function transferBalance(from: User, to: User, amount: number): [User, User] {
+export function transferBalance(
+  from: User,
+  to: User,
+  amount: number,
+): [User, User] {
   return [
     { ...from, balance: from.balance - amount },
     { ...to, balance: to.balance + amount },

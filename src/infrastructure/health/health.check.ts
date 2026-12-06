@@ -35,7 +35,9 @@ export async function handleHealth(env: Env): Promise<Response> {
     checks.services.telegram = "unhealthy";
   }
 
-  const allHealthy = Object.values(checks.services).every((s) => s === "healthy" || s === "configured");
+  const allHealthy = Object.values(checks.services).every(
+    (s) => s === "healthy" || s === "configured",
+  );
   checks.status = allHealthy ? "ok" : "degraded";
 
   return Response.json(checks, {

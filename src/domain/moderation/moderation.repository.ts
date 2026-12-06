@@ -17,11 +17,19 @@ export class ModerationRepository {
     return this.kv.getActiveRecords("ml", chatId);
   }
 
-  async addBanRecord(chatId: number, userId: number, record: ModerationRecord): Promise<void> {
+  async addBanRecord(
+    chatId: number,
+    userId: number,
+    record: ModerationRecord,
+  ): Promise<void> {
     await this.kv.setRecord("bl", chatId, userId, record);
   }
 
-  async addMuteRecord(chatId: number, userId: number, record: ModerationRecord): Promise<void> {
+  async addMuteRecord(
+    chatId: number,
+    userId: number,
+    record: ModerationRecord,
+  ): Promise<void> {
     await this.kv.setRecord("ml", chatId, userId, record);
   }
 
@@ -34,24 +42,43 @@ export class ModerationRepository {
   }
 
   // Warnings
-  async getWarnings(chatId: number, userId: number): Promise<(number | null)[]> {
+  async getWarnings(
+    chatId: number,
+    userId: number,
+  ): Promise<(number | null)[]> {
     return this.kv.getWarnings(chatId, userId);
   }
 
-  async addWarning(chatId: number, userId: number, until: number | null): Promise<number> {
+  async addWarning(
+    chatId: number,
+    userId: number,
+    until: number | null,
+  ): Promise<number> {
     return this.kv.addWarning(chatId, userId, until);
   }
 
   // Expiry index
-  async trackMuteExpiry(chatId: number, user: UserRef, at: number | null): Promise<void> {
+  async trackMuteExpiry(
+    chatId: number,
+    user: UserRef,
+    at: number | null,
+  ): Promise<void> {
     await this.kv.trackExpiry({ chatId, user, kind: "mute", at });
   }
 
-  async trackWarnExpiry(chatId: number, user: UserRef, at: number): Promise<void> {
+  async trackWarnExpiry(
+    chatId: number,
+    user: UserRef,
+    at: number,
+  ): Promise<void> {
     await this.kv.trackExpiry({ chatId, user, kind: "warn", at });
   }
 
-  async removeMuteExpiry(chatId: number, userId: number, at: number): Promise<void> {
+  async removeMuteExpiry(
+    chatId: number,
+    userId: number,
+    at: number,
+  ): Promise<void> {
     await this.kv.removeExpiry(chatId, userId, "mute", at);
   }
 
@@ -63,8 +90,12 @@ export class ModerationRepository {
 
   async clearExpiries(entries: ExpiryEntry[]): Promise<void> {
     const all = await this.kv.getExpiryIndex();
-    const idsToRemove = new Set(entries.map((e) => `${e.kind}:${e.chatId}:${e.user.id}:${e.at}`));
-    const filtered = all.filter((e) => !idsToRemove.has(`${e.kind}:${e.chatId}:${e.user.id}:${e.at}`));
+    const idsToRemove = new Set(
+      entries.map((e) => `${e.kind}:${e.chatId}:${e.user.id}:${e.at}`),
+    );
+    const filtered = all.filter(
+      (e) => !idsToRemove.has(`${e.kind}:${e.chatId}:${e.user.id}:${e.at}`),
+    );
     await this.kv.setExpiryIndex(filtered);
   }
 

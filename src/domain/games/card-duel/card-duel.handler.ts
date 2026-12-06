@@ -2,7 +2,13 @@
  * Card Duel game handler — orchestrates challenge/accept/decline flow.
  */
 
-import type { GameContext, GameResult, ChallengeGameContext, ChallengeGameResult, GameHandler } from "../game.types.js";
+import type {
+  GameContext,
+  GameResult,
+  ChallengeGameContext,
+  ChallengeGameResult,
+  GameHandler,
+} from "../game.types.js";
 import { EconomyService } from "@domain/economy/economy.service.js";
 import { KvStore } from "@core/kv.js";
 import { ValidationError, ConflictError } from "@core/errors.js";
@@ -42,7 +48,12 @@ export class CardDuelHandler implements GameHandler {
 
     if (userId === targetId) throw new ValidationError(messages.aceSelf);
 
-    this.economy.validateBet(userId, await this.economy.getBalance(userId), bet, this.minBet);
+    this.economy.validateBet(
+      userId,
+      await this.economy.getBalance(userId),
+      bet,
+      this.minBet,
+    );
 
     // Check for existing outgoing challenge
     const existing = await this.getOutgoingChallenge(userId);
@@ -72,10 +83,13 @@ export class CardDuelHandler implements GameHandler {
     };
   }
 
-  async acceptChallenge(ctx: { userId: number; targetId: number }): Promise<GameResult> {
+  async acceptChallenge(ctx: {
+    userId: number;
+    targetId: number;
+  }): Promise<GameResult> {
     const { userId, targetId } = ctx; // userId = target accepting, targetId = challenger
     const challenge = await this.kv.getCardChallenge(0, targetId); // chatId not needed for key
-    if (!challenge || challenge.to.id !== userId) {
+    if (!challenge || challenge.target.id !== userId) {
       throw new ValidationError("No active challenge to you");
     }
     if (isExpired(challenge)) {
@@ -86,22 +100,33 @@ export class CardDuelHandler implements GameHandler {
     const { card1, card2 } = drawCards();
     const result = resolveDuel(card1, card2);
 
-    let winnerId: number;
-    let loserId: number;
     let message: string;
-
     const messages = t("ru"); // TODO: get lang from context
 
     if (result.winner === "draw") {
       message = messages.aceDraw(result.card1Name, result.card2Name, 0);
     } else {
-      winnerId = result.winner === "challenger" ? challenge.from.id : challenge.to.id;
-      loserId = result.winner === "challenger" ? challenge.to.id : challenge.from.id;
+      const winnerId =
+        result.winner === "challenger"
+          ? challenge.challenger.id
+          : challenge.target.id;
+      const loserId =
+        result.winner === "challenger"
+          ? challenge.target.id
+          : challenge.challenger.id;
 
-      const { winnerBalance, loserBalance } = await this.economy.payoutCardDuel(winnerId, loserId, challenge.bet);
+      const { winnerBalance } = await this.economy.payoutCardDuel(
+        winnerId,
+        loserId,
+        challenge.bet,
+      );
       message = messages.aceWin(
-        result.winner === "challenger" ? challenge.from.name : challenge.to.name,
-        result.winner === "challenger" ? challenge.to.name : challenge.from.name,
+        result.winner === "challenger"
+          ? challenge.challenger.name
+          : challenge.target.name,
+        result.winner === "challenger"
+          ? challenge.target.name
+          : challenge.challenger.name,
         result.card1Name,
         result.card2Name,
         challenge.bet,
@@ -111,13 +136,20 @@ export class CardDuelHandler implements GameHandler {
 
     await this.kv.deleteCardChallenge(0, targetId);
 
-    return { message, balance: 0, metadata: { winner: result.winner, card1: card1, card2: card2 } };
+    return {
+      message,
+      balance: 0,
+      metadata: { winner: result.winner, card1: card1, card2: card2 },
+    };
   }
 
-  async declineChallenge(ctx: { userId: number; targetId: number }): Promise<GameResult> {
+  async declineChallenge(ctx: {
+    userId: number;
+    targetId: number;
+  }): Promise<GameResult> {
     const { userId, targetId } = ctx;
     const challenge = await this.kv.getCardChallenge(0, targetId);
-    if (!challenge || challenge.to.id !== userId) {
+    if (!challenge || challenge.target.id !== userId) {
       throw new ValidationError("No active challenge to you");
     }
 
@@ -125,23 +157,32 @@ export class CardDuelHandler implements GameHandler {
 
     const messages = t("ru"); // TODO: get lang
     return {
-      message: messages.aceDeclined(challenge.from.name, challenge.to.name),
+      message: messages.aceDeclined(
+        challenge.challenger.name,
+        challenge.target.name,
+      ),
       balance: 0,
     };
   }
 
-  async getPendingChallenge(userId: number): Promise<{ targetId: number; bet: number } | null> {
+  async getPendingChallenge(
+    userId: number,
+  ): Promise<{ targetId: number; bet: number } | null> {
     // This would need to scan all challenges - simplified for now
     return null;
   }
 
-  private async getOutgoingChallenge(userId: number): Promise<CardDuelState | null> {
+  private async getOutgoingChallenge(
+    userId: number,
+  ): Promise<CardDuelState | null> {
     // In real implementation, we'd need to track by chatId too
     // For now, simplified
     return null;
   }
 
-  private async getIncomingChallenge(userId: number): Promise<CardDuelState | null> {
+  private async getIncomingChallenge(
+    userId: number,
+  ): Promise<CardDuelState | null> {
     return null;
   }
 }

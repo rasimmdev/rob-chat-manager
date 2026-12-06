@@ -47,8 +47,12 @@ export function createUserCommands(
         await send(ctx, t(ctx.lang).topEmpty);
         return;
       }
-      const lines = top.map((u, i) => `${i + 1}. ${link(u.id, u.name)} — ${u.balance}`);
-      await send(ctx, `${t(ctx.lang).topTitle}\n${lines.join("\n")}`, { parse_mode: "HTML" });
+      const lines = top.map(
+        (u, i) => `${i + 1}. ${link(u.id, u.name)} — ${u.balance}`,
+      );
+      await send(ctx, `${t(ctx.lang).topTitle}\n${lines.join("\n")}`, {
+        parse_mode: "HTML",
+      });
     },
 
     give: async (ctx) => {
@@ -71,12 +75,29 @@ export function createUserCommands(
       }
 
       try {
-        const { fromBalance, toBalance } = await economy.transfer(sender.id, targetId, amount);
-        const recipient = await userService.getOrCreate({ id: targetId, is_bot: false, first_name: "User" } as any);
-        await send(ctx, t(ctx.lang).giveSuccess(sender.name, recipient.name, amount));
+        const { fromBalance, toBalance } = await economy.transfer(
+          sender.id,
+          targetId,
+          amount,
+        );
+        const recipient = await userService.getOrCreate({
+          id: targetId,
+          is_bot: false,
+          first_name: "User",
+        } as any);
+        await send(
+          ctx,
+          t(ctx.lang).giveSuccess(sender.name, recipient.name, amount),
+        );
       } catch (e) {
         if (e instanceof ValidationError) {
-          await send(ctx, t(ctx.lang).giveInsufficient.replace("{balance}", String(sender.balance)));
+          await send(
+            ctx,
+            t(ctx.lang).giveInsufficient.replace(
+              "{balance}",
+              String(sender.balance),
+            ),
+          );
         }
       }
     },
@@ -85,20 +106,32 @@ export function createUserCommands(
       const choice = await coinFlip.parseChoice(ctx.args, ctx.lang);
       const user = await userService.getOrCreate(ctx.message.from!);
       const result = await coinFlip.playWithChoice(
-        { chatId: ctx.message.chat.id, userId: user.id, userName: user.name, bet: parseAmount(ctx.args[1])!, lang: ctx.lang },
+        {
+          chatId: ctx.message.chat.id,
+          userId: user.id,
+          userName: user.name,
+          bet: parseAmount(ctx.args[1])!,
+          lang: ctx.lang,
+        },
         choice,
       );
       await send(ctx, result.message, { parse_mode: "HTML" });
     },
 
     dice: async (ctx) => {
-      const targetNumber = dice.parseNumber(ctx.args[0]);
+      const targetNumber = dice.parseNumber(ctx.args[0] ?? "");
       const bet = parseAmount(ctx.args[1]);
       if (!bet) throw new ValidationError(t(ctx.lang).diceBadAmount);
 
       const user = await userService.getOrCreate(ctx.message.from!);
       const result = await dice.playWithNumber(
-        { chatId: ctx.message.chat.id, userId: user.id, userName: user.name, bet, lang: ctx.lang },
+        {
+          chatId: ctx.message.chat.id,
+          userId: user.id,
+          userName: user.name,
+          bet,
+          lang: ctx.lang,
+        },
         targetNumber,
       );
       await send(ctx, result.message, { parse_mode: "HTML" });
@@ -137,7 +170,10 @@ export function createUserCommands(
         await send(ctx, t(ctx.lang).aceUsage);
         return;
       }
-      const bet = parseAmount(ctx.args[ctx.args.findIndex((a) => !a.startsWith("@")) + 1] || ctx.args[1]);
+      const bet = parseAmount(
+        ctx.args[ctx.args.findIndex((a) => !a.startsWith("@")) + 1] ||
+          ctx.args[1],
+      );
       if (!bet) throw new ValidationError(t(ctx.lang).aceBadAmount);
 
       const user = await userService.getOrCreate(ctx.message.from!);
@@ -159,7 +195,10 @@ export function createUserCommands(
         await send(ctx, t(ctx.lang).rpsUsage);
         return;
       }
-      const bet = parseAmount(ctx.args[ctx.args.findIndex((a) => !a.startsWith("@")) + 1] || ctx.args[1]);
+      const bet = parseAmount(
+        ctx.args[ctx.args.findIndex((a) => !a.startsWith("@")) + 1] ||
+          ctx.args[1],
+      );
       if (!bet) throw new ValidationError(t(ctx.lang).rpsBadAmount);
 
       const user = await userService.getOrCreate(ctx.message.from!);
@@ -191,7 +230,12 @@ export function createUserCommands(
 
     help: async (ctx) => {
       const messages = t(ctx.lang);
-      await send(ctx, messages.help((action) => (messages as any)[`cmd_${action}`]?.[0] ?? action));
+      await send(
+        ctx,
+        messages.help(
+          (action) => (messages as any)[`cmd_${action}`]?.[0] ?? action,
+        ),
+      );
     },
   };
 }
@@ -216,7 +260,11 @@ function parseAmount(raw: string | undefined): number | null {
   return Number.isSafeInteger(n) && n > 0 ? n : null;
 }
 
-async function send(ctx: CommandContext, text: string, extra: Record<string, unknown> = {}): Promise<void> {
+async function send(
+  ctx: CommandContext,
+  text: string,
+  extra: Record<string, unknown> = {},
+): Promise<void> {
   // Implemented in main.ts with actual Telegram API
   console.log(`[${ctx.lang}] ${text}`);
 }

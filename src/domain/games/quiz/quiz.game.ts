@@ -2,23 +2,10 @@
  * Quiz/Trivia game logic — pure, no side effects.
  */
 
+import type { QuizQuestion, QuizSession } from "@core/types.js";
 import { GAMES } from "@config/constants.js";
 
-export interface QuizQuestion {
-  id: string;
-  question: string;
-  options: string[];
-  correctIndex: number; // 0-based
-  category?: string;
-}
-
-export interface QuizSession {
-  userId: number;
-  chatId: number;
-  question: QuizQuestion;
-  streak: number;
-  at: number; // unix seconds
-}
+export type { QuizQuestion, QuizSession };
 
 // Simple question pool — in production, load from file/database
 const QUESTIONS: QuizQuestion[] = [
@@ -39,7 +26,12 @@ const QUESTIONS: QuizQuestion[] = [
   {
     id: "q3",
     question: "Who wrote 'Romeo and Juliet'?",
-    options: ["Charles Dickens", "William Shakespeare", "Jane Austen", "Mark Twain"],
+    options: [
+      "Charles Dickens",
+      "William Shakespeare",
+      "Jane Austen",
+      "Mark Twain",
+    ],
     correctIndex: 1,
     category: "Literature",
   },
@@ -88,17 +80,30 @@ const QUESTIONS: QuizQuestion[] = [
   {
     id: "q10",
     question: "Who painted the Mona Lisa?",
-    options: ["Vincent van Gogh", "Pablo Picasso", "Leonardo da Vinci", "Michelangelo"],
+    options: [
+      "Vincent van Gogh",
+      "Pablo Picasso",
+      "Leonardo da Vinci",
+      "Michelangelo",
+    ],
     correctIndex: 2,
     category: "Art",
   },
 ];
 
 export function getRandomQuestion(): QuizQuestion {
-  return QUESTIONS[Math.floor(Math.random() * QUESTIONS.length)];
+  const question = QUESTIONS[Math.floor(Math.random() * QUESTIONS.length)];
+  if (!question) {
+    throw new Error("Quiz question pool is empty");
+  }
+  return question;
 }
 
-export function createQuizSession(userId: number, chatId: number, streak: number = 0): QuizSession {
+export function createQuizSession(
+  userId: number,
+  chatId: number,
+  streak: number = 0,
+): QuizSession {
   return {
     userId,
     chatId,
@@ -112,11 +117,20 @@ export function isExpired(session: QuizSession): boolean {
   return Math.floor(Date.now() / 1000) - session.at > GAMES.QUIZ.QUESTION_TTL_S;
 }
 
-export function checkAnswer(session: QuizSession, answerIndex: number): { correct: boolean; reward: number; newStreak: number } {
+export function checkAnswer(
+  session: QuizSession,
+  answerIndex: number,
+): { correct: boolean; reward: number; newStreak: number } {
   const correct = answerIndex === session.question.correctIndex;
-  let newStreak = correct ? session.streak + 1 : 0;
+  const newStreak = correct ? session.streak + 1 : 0;
   const baseReward = GAMES.QUIZ.CORRECT_REWARD;
-  const streakBonus = correct && newStreak > 1 ? Math.min(newStreak * GAMES.QUIZ.STREAK_BONUS, GAMES.QUIZ.MAX_STREAK_BONUS) : 0;
+  const streakBonus =
+    correct && newStreak > 1
+      ? Math.min(
+          newStreak * GAMES.QUIZ.STREAK_BONUS,
+          GAMES.QUIZ.MAX_STREAK_BONUS,
+        )
+      : 0;
   const reward = correct ? baseReward + streakBonus : 0;
   return { correct, reward, newStreak };
 }

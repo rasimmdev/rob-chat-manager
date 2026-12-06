@@ -35,7 +35,10 @@ export function formatDuration(ms: number): string {
 
 /** Unix seconds -> "YYYY-MM-DD HH:MM UTC" */
 export function fmtDate(unixSec: number): string {
-  return new Date(unixSec * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC";
+  return (
+    new Date(unixSec * 1000).toISOString().slice(0, 16).replace("T", " ") +
+    " UTC"
+  );
 }
 
 /** Escape for Telegram HTML parse_mode */
@@ -53,7 +56,12 @@ export function link(user: UserRef): string {
 
 /** Card rank -> display name */
 export function cardName(rank: number): string {
-  const names: Record<number, string> = { 11: "Валет", 12: "Дама", 13: "Король", 14: "Туз" };
+  const names: Record<number, string> = {
+    11: "Валет",
+    12: "Дама",
+    13: "Король",
+    14: "Туз",
+  };
   return names[rank] ?? String(rank);
 }
 
@@ -66,7 +74,10 @@ export function normLevelName(s: string): string {
 export function parseRoleLines(text: string): Record<string, string> | null {
   const parsed: Record<string, string> = {};
   const regex = /^([1-6])\s+(.{1,30})$/;
-  for (const line of text.split("\n").map((s) => s.trim()).filter(Boolean)) {
+  for (const line of text
+    .split("\n")
+    .map((s) => s.trim())
+    .filter(Boolean)) {
     const m = execMatch(regex, line);
     if (!m || !m[1] || !m[2]) return null;
     parsed[m[1]] = m[2].trim();
@@ -110,9 +121,19 @@ export function sleep(ms: number): Promise<void> {
 /** Retry with exponential backoff */
 export async function retry<T>(
   fn: () => Promise<T>,
-  options: { maxAttempts?: number; baseDelayMs?: number; maxDelayMs?: number; isRetryable?: (error: unknown) => boolean } = {},
+  options: {
+    maxAttempts?: number;
+    baseDelayMs?: number;
+    maxDelayMs?: number;
+    isRetryable?: (error: unknown) => boolean;
+  } = {},
 ): Promise<T> {
-  const { maxAttempts = 3, baseDelayMs = 1000, maxDelayMs = 10_000, isRetryable = () => true } = options;
+  const {
+    maxAttempts = 3,
+    baseDelayMs = 1000,
+    maxDelayMs = 10_000,
+    isRetryable = () => true,
+  } = options;
   let lastError: unknown;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
@@ -132,6 +153,7 @@ export async function retry<T>(
 /** Chunk array into batches */
 export function chunk<T>(arr: T[], size: number): T[][] {
   const result: T[][] = [];
-  for (let i = 0; i < arr.length; i += size) result.push(arr.slice(i, i + size));
+  for (let i = 0; i < arr.length; i += size)
+    result.push(arr.slice(i, i + size));
   return result;
 }

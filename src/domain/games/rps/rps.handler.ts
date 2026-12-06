@@ -2,7 +2,13 @@
  * Rock-Paper-Scissors game handler.
  */
 
-import type { GameContext, GameResult, ChallengeGameContext, ChallengeGameResult, GameHandler } from "../game.types.js";
+import type {
+  GameContext,
+  GameResult,
+  ChallengeGameContext,
+  ChallengeGameResult,
+  GameHandler,
+} from "../game.types.js";
 import { EconomyService } from "@domain/economy/economy.service.js";
 import { KvStore } from "@core/kv.js";
 import { ValidationError, ConflictError } from "@core/errors.js";
@@ -44,7 +50,12 @@ export class RpsHandler implements GameHandler {
 
     if (userId === targetId) throw new ValidationError(messages.rpsSelf);
 
-    this.economy.validateBet(userId, await this.economy.getBalance(userId), bet, this.minBet);
+    this.economy.validateBet(
+      userId,
+      await this.economy.getBalance(userId),
+      bet,
+      this.minBet,
+    );
 
     const existing = await this.getOutgoingChallenge(userId);
     if (existing && !isExpired(existing)) {
@@ -72,13 +83,19 @@ export class RpsHandler implements GameHandler {
     };
   }
 
-  async makeChoice(ctx: { userId: number; targetId: number; choice: string; lang: "ru" | "en" }): Promise<GameResult> {
+  async makeChoice(ctx: {
+    userId: number;
+    targetId: number;
+    choice: string;
+    lang: "ru" | "en";
+  }): Promise<GameResult> {
     const { userId, targetId, choice: choiceStr, lang } = ctx;
     const messages = t(lang);
 
     const challenge = await this.kv.getRpsChallenge(0, targetId);
     if (!challenge) throw new ValidationError(messages.rpsNoChallenge);
-    if (challenge.to.id !== userId) throw new ValidationError("Not your challenge");
+    if (challenge.to.id !== userId)
+      throw new ValidationError("Not your challenge");
     if (isExpired(challenge)) {
       await this.kv.deleteRpsChallenge(0, targetId);
       throw new ValidationError("Challenge expired");
@@ -109,21 +126,28 @@ export class RpsHandler implements GameHandler {
     };
   }
 
-  private async resolveChallenge(challenge: RpsChallengeState, lang: "ru" | "en"): Promise<GameResult> {
+  private async resolveChallenge(
+    challenge: RpsChallengeState,
+    lang: "ru" | "en",
+  ): Promise<GameResult> {
     const messages = t(lang);
     const result = resolveRps(challenge.fromChoice!, challenge.toChoice!);
 
     let message: string;
-    let winnerId: number;
-    let loserId: number;
+    let winnerId: number | null = null;
 
     if (result === "draw") {
       message = messages.rpsDraw(choiceLabel(challenge.fromChoice!, lang), 0);
     } else {
       winnerId = result === "player1" ? challenge.from.id : challenge.to.id;
-      loserId = result === "player1" ? challenge.to.id : challenge.from.id;
+      const loserId =
+        result === "player1" ? challenge.to.id : challenge.from.id;
 
-      const { winnerBalance } = await this.economy.payoutRps(winnerId, loserId, challenge.bet);
+      const { winnerBalance } = await this.economy.payoutRps(
+        winnerId,
+        loserId,
+        challenge.bet,
+      );
       message = messages.rpsWin(
         result === "player1" ? challenge.from.name : challenge.to.name,
         result === "player1" ? challenge.to.name : challenge.from.name,
@@ -136,15 +160,21 @@ export class RpsHandler implements GameHandler {
 
     await this.kv.deleteRpsChallenge(0, challenge.from.id);
 
-    return { message, balance: 0, metadata: { result, winner: result === "draw" ? null : winnerId } };
+    return { message, balance: 0, metadata: { result, winner: winnerId } };
   }
 
-  async acceptChallenge(ctx: { userId: number; targetId: number }): Promise<GameResult> {
+  async acceptChallenge(ctx: {
+    userId: number;
+    targetId: number;
+  }): Promise<GameResult> {
     // For RPS, accept means making a choice
     throw new Error("Use makeChoice instead");
   }
 
-  async declineChallenge(ctx: { userId: number; targetId: number }): Promise<GameResult> {
+  async declineChallenge(ctx: {
+    userId: number;
+    targetId: number;
+  }): Promise<GameResult> {
     const { userId, targetId } = ctx;
     const challenge = await this.kv.getRpsChallenge(0, targetId);
     if (!challenge || challenge.to.id !== userId) {
@@ -160,15 +190,21 @@ export class RpsHandler implements GameHandler {
     };
   }
 
-  async getPendingChallenge(userId: number): Promise<{ targetId: number; bet: number } | null> {
+  async getPendingChallenge(
+    userId: number,
+  ): Promise<{ targetId: number; bet: number } | null> {
     return null;
   }
 
-  private async getOutgoingChallenge(userId: number): Promise<RpsChallengeState | null> {
+  private async getOutgoingChallenge(
+    userId: number,
+  ): Promise<RpsChallengeState | null> {
     return null;
   }
 
-  private async getIncomingChallenge(userId: number): Promise<RpsChallengeState | null> {
+  private async getIncomingChallenge(
+    userId: number,
+  ): Promise<RpsChallengeState | null> {
     return null;
   }
 }

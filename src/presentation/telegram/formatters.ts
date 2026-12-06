@@ -30,7 +30,10 @@ export function pre(text: string): string {
 }
 
 export function fmtDate(unixSec: number): string {
-  return new Date(unixSec * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC";
+  return (
+    new Date(unixSec * 1000).toISOString().slice(0, 16).replace("T", " ") +
+    " UTC"
+  );
 }
 
 export function formatDuration(ms: number): string {

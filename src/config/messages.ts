@@ -105,22 +105,44 @@ interface MessagesBase {
   aceAccepted: (challenger: string, target: string, amount: number) => string;
   aceDeclined: (challenger: string, target: string) => string;
   aceDraw: (card1: string, card2: string, balance: number) => string;
-  aceWin: (winner: string, loser: string, wCard: string, lCard: string, amount: number, balance: number) => string;
+  aceWin: (
+    winner: string,
+    loser: string,
+    wCard: string,
+    lCard: string,
+    amount: number,
+    balance: number,
+  ) => string;
 
   // Games: Dice
   diceUsage: string;
   diceBadNumber: string;
   diceBadAmount: string;
   diceInsufficient: string;
-  diceWin: (rolled: number, target: number, amount: number, balance: number) => string;
-  diceLose: (rolled: number, target: number, amount: number, balance: number) => string;
+  diceWin: (
+    rolled: number,
+    target: number,
+    amount: number,
+    balance: number,
+  ) => string;
+  diceLose: (
+    rolled: number,
+    target: number,
+    amount: number,
+    balance: number,
+  ) => string;
 
   // Games: Slots
   slotsUsage: string;
   slotsBadAmount: string;
   slotsInsufficient: string;
   slotsMinBet: string;
-  slotsSpin: (reels: string[], win: number, balance: number, combo?: string) => string;
+  slotsSpin: (
+    reels: string[],
+    win: number,
+    balance: number,
+    combo?: string,
+  ) => string;
 
   // Games: RPS
   rpsUsage: string;
@@ -133,7 +155,14 @@ interface MessagesBase {
   rpsNoChallenge: string;
   rpsBadChoice: string;
   rpsDraw: (choice: string, balance: number) => string;
-  rpsWin: (winner: string, loser: string, wChoice: string, lChoice: string, amount: number, balance: number) => string;
+  rpsWin: (
+    winner: string,
+    loser: string,
+    wChoice: string,
+    lChoice: string,
+    amount: number,
+    balance: number,
+  ) => string;
 
   // Games: Quiz
   quizStart: (question: string, options: string[]) => string;
@@ -180,7 +209,8 @@ export type MessagesOnly = MessagesBase;
 const RU: Messages = {
   // --- Setup flow ---
   langPick: "👋 Привет! Я John Cena.\n🌐 Выберите язык / Choose language",
-  setupIntro: "👋 Привет! Я John Cena. Чтобы начать настройку, напишите «Начать».",
+  setupIntro:
+    "👋 Привет! Я John Cena. Чтобы начать настройку, напишите «Начать».",
   setupOwnerOnly: "👑 Настраивать бота может только основатель чата.",
   typeStart: "Напишите «Начать», чтобы начать настройку.",
   noFounder: "⚠️ Не удалось определить основателя чата. Добавьте бота снова.",
@@ -190,7 +220,10 @@ const RU: Messages = {
   waitStage: "Ответьте на последний вопрос бота: кнопкой или текстом.",
   rolesStep: (names: string[]) =>
     `🎚 Уровни доступа. Текущие названия:\n` +
-    names.slice(0, 6).map((n, i) => `${i + 1} — ${n}`).join("\n") +
+    names
+      .slice(0, 6)
+      .map((n, i) => `${i + 1} — ${n}`)
+      .join("\n") +
     `\n7 — ${names[6]}: только основатель чата, назначить нельзя.\n\n` +
     `Уровни 1–4 могут банить, мутить, варнить и смотреть логи. Уровень 5 и выше ещё назначает уровни через /role. ` +
     `Действовать можно только на тех, чей уровень ниже вашего.\n\n` +
@@ -208,27 +241,35 @@ const RU: Messages = {
   welcomeStep:
     "💬 Пришлите приветствие для новых участников. Напишите {user}, чтобы упомянуть их ником. Или «-», чтобы без приветствия.",
   setupDone: "✅ Настройка сохранена.",
-  founder: (owner: string) => `👑 ${owner} назначен основателем, уровень «Владелец».`,
+  founder: (owner: string) =>
+    `👑 ${owner} назначен основателем, уровень «Владелец».`,
   askAdmin:
     "🔐 Чтобы продолжить работу, выдайте боту права администратора с правом блокировать и ограничивать участников. Без них бан и мут не сработают.",
-  ready: "✅ Права администратора получены. Я готов к работе! Список команд: помощь",
+  ready:
+    "✅ Права администратора получены. Я готов к работе! Список команд: помощь",
   ownerOnly: "👑 Уровень «Владелец» получает только основатель чата.",
-  notTgAdmin: "🚫 Уровень можно назначить только настоящему админу чата. Сначала выдайте ему права админа в Telegram.",
-  expired: (target: string) => `${target}, твое наказание уже прошло. Но помни, что его всегда можно выдать повторно...`,
+  notTgAdmin:
+    "🚫 Уровень можно назначить только настоящему админу чата. Сначала выдайте ему права админа в Telegram.",
+  expired: (target: string) =>
+    `${target}, твое наказание уже прошло. Но помни, что его всегда можно выдать повторно...`,
 
   // --- General ---
   groupOnly: "Это работает только в групповом чате.",
   noAccess: "⛔ Эта команда доступна только админам чата.",
   noTarget: "Укажите пользователя: ответом на его сообщение или тегом @ник.",
-  badDuration: "Срок укажите так: 30м, 2ч, 3д или inf. Пример: мут @ник 3ч флуд.",
-  cantTarget: "Нельзя применить к этому пользователю: его уровень не ниже вашего.",
-  badRole: "Уровень укажите числом от 0 до 7 или названием, например «Модератор». 0 снимает админку.",
+  badDuration:
+    "Срок укажите так: 30м, 2ч, 3д или inf. Пример: мут @ник 3ч флуд.",
+  cantTarget:
+    "Нельзя применить к этому пользователю: его уровень не ниже вашего.",
+  badRole:
+    "Уровень укажите числом от 0 до 7 или названием, например «Модератор». 0 снимает админку.",
   roleTooHigh: "Нельзя назначить уровень не ниже вашего.",
   roleSet: (target: string, level: string) => `🎖 ${target} теперь «${level}».`,
   roleRemoved: (target: string) => `🧹 ${target} лишён админки.`,
   banned: (target: string, until: string) => `🔨 ${target} забанен ${until}.`,
   muted: (target: string, until: string) => `🔇 ${target} замучен ${until}.`,
-  warned: (target: string, count: number, until: string) => `⚠️ ${target} получил предупреждение ${until} (активных: ${count}).`,
+  warned: (target: string, count: number, until: string) =>
+    `⚠️ ${target} получил предупреждение ${until} (активных: ${count}).`,
   unbanned: (target: string) => `✅ ${target} разбанен.`,
   unmuted: (target: string) => `🔊 ${target} размучен.`,
   until: (date: string) => `до ${date}`,
@@ -241,30 +282,38 @@ const RU: Messages = {
   mutelistTitle: "🔇 Замученные через бота:",
   listEmpty: "Список пуст.",
   rulesTitle: "📜 Правила чата:",
-  rulesEmpty: "Правил пока нет. Админ задаёт их командой «правила задать текст».",
+  rulesEmpty:
+    "Правил пока нет. Админ задаёт их командой «правила задать текст».",
   rulesSaved: "✅ Правила сохранены.",
   rulesNeedText: "Напишите текст правил после слова «задать».",
   apiError: (detail: string) => `Telegram не выполнил действие: ${detail}`,
 
   // --- Economy ---
-  balance: (name: string, amount: number) => `💰 ${name}, на балансе ${amount} монет.`,
-  dailyReady: (amount: number, balance: number) => `🎁 +${amount} монет. Баланс: ${balance}.`,
-  dailyWait: (duration: string) => `⏳ Вы уже получали бонус. Следующий через ${duration}.`,
+  balance: (name: string, amount: number) =>
+    `💰 ${name}, на балансе ${amount} монет.`,
+  dailyReady: (amount: number, balance: number) =>
+    `🎁 +${amount} монет. Баланс: ${balance}.`,
+  dailyWait: (duration: string) =>
+    `⏳ Вы уже получали бонус. Следующий через ${duration}.`,
   topEmpty: "Пока тут пусто, как в холодильнике студента.",
   topTitle: "🏆 Топ-10 богачей:",
-  giveNoTarget: "Не нашёл получателя. Ответьте командой на его сообщение или напишите «перевод @ник сумма».",
+  giveNoTarget:
+    "Не нашёл получателя. Ответьте командой на его сообщение или напишите «перевод @ник сумма».",
   giveBadAmount: "Укажите сумму целым числом больше нуля.",
   giveSelf: "Нельзя переводить самому себе.",
   giveInsufficient: "Недостаточно монет. Баланс: {balance}.",
-  giveSuccess: (from: string, to: string, amount: number) => `💸 ${from} перевёл ${amount} монет ${to}.`,
+  giveSuccess: (from: string, to: string, amount: number) =>
+    `💸 ${from} перевёл ${amount} монет ${to}.`,
 
   // --- Games: Coin Flip ---
   flipUsage: "Формат: монетка орёл|решка сумма. Пример: монетка орёл 100",
   flipBadSide: "Сторона: орёл или решка.",
   flipBadAmount: "Ставка — целое число больше нуля.",
   flipInsufficient: "Недостаточно монет. Баланс: {balance}.",
-  flipWin: (side: string, amount: number, balance: number) => `🎉 Выпал ${side}! +${amount} монет. Баланс: ${balance}.`,
-  flipLose: (side: string, amount: number, balance: number) => `😔 Выпал ${side}. −${amount} монет. Баланс: ${balance}.`,
+  flipWin: (side: string, amount: number, balance: number) =>
+    `🎉 Выпал ${side}! +${amount} монет. Баланс: ${balance}.`,
+  flipLose: (side: string, amount: number, balance: number) =>
+    `😔 Выпал ${side}. −${amount} монет. Баланс: ${balance}.`,
 
   // --- Games: Card Duel ---
   aceUsage: "Формат: дуэль @ник сумма. Пример: дуэль @user 500",
@@ -273,7 +322,8 @@ const RU: Messages = {
   aceSelf: "Нельзя вызвать себя на дуэль.",
   aceChallengeSent: (from: string, to: string, amount: number) =>
     `⚔️ ${from} вызвал ${to} на дуэль за ${amount} монет! Напишите «принять» или «отклонить».`,
-  aceAlreadyPending: "У вас уже есть исходящий вызов. Дождитесь ответа или отклоните его.",
+  aceAlreadyPending:
+    "У вас уже есть исходящий вызов. Дождитесь ответа или отклоните его.",
   aceTargetPending: "У этого игрока уже есть входящий вызов.",
   aceNoChallenge: "Нет активного вызова к вам.",
   aceAccepted: (challenger: string, target: string, amount: number) =>
@@ -282,7 +332,14 @@ const RU: Messages = {
     `🛑 ${target} отказался от дуэли с ${challenger}.`,
   aceDraw: (card1: string, card2: string, balance: number) =>
     `🤝 Ничья! Обе карты: ${card1}. Ставки возвращены. Баланс: ${balance}.`,
-  aceWin: (winner: string, loser: string, wCard: string, lCard: string, amount: number, balance: number) =>
+  aceWin: (
+    winner: string,
+    loser: string,
+    wCard: string,
+    lCard: string,
+    amount: number,
+    balance: number,
+  ) =>
     `🃏 ${winner}: ${wCard} vs ${loser}: ${lCard}\n🏆 ${winner} забирает ${amount} монет! Баланс: ${balance}.`,
 
   // --- Games: Dice ---
@@ -314,19 +371,32 @@ const RU: Messages = {
   rpsTargetPending: "У этого игрока уже есть входящий вызов.",
   rpsNoChallenge: "Нет активного вызова к вам.",
   rpsBadChoice: "Выбери: камень, ножницы или бумага.",
-  rpsDraw: (choice: string, balance: number) => `🤝 Ничья! Оба выбрали ${choice}. Ставки возвращены. Баланс: ${balance}.`,
-  rpsWin: (winner: string, loser: string, wChoice: string, lChoice: string, amount: number, balance: number) =>
+  rpsDraw: (choice: string, balance: number) =>
+    `🤝 Ничья! Оба выбрали ${choice}. Ставки возвращены. Баланс: ${balance}.`,
+  rpsWin: (
+    winner: string,
+    loser: string,
+    wChoice: string,
+    lChoice: string,
+    amount: number,
+    balance: number,
+  ) =>
     `✂️ ${winner}: ${wChoice} побеждает ${loser}: ${lChoice}\n🏆 ${winner} забирает ${amount} монет! Баланс: ${balance}.`,
 
   // --- Games: Quiz ---
   quizStart: (question: string, options: string[]) =>
-    `🧠 Викторина!\n\n${question}\n\n` + options.map((o, i) => `${i + 1}. ${o}`).join("\n") + "\n\nОтветьте цифрой (1-4). Время: 30 сек.",
-  quizAlreadyActive: "У вас уже есть активный вопрос. Ответьте или подождите истечения времени.",
+    `🧠 Викторина!\n\n${question}\n\n` +
+    options.map((o, i) => `${i + 1}. ${o}`).join("\n") +
+    "\n\nОтветьте цифрой (1-4). Время: 30 сек.",
+  quizAlreadyActive:
+    "У вас уже есть активный вопрос. Ответьте или подождите истечения времени.",
   quizBadAnswer: "Введите число от 1 до 4.",
   quizCorrect: (streak: number, reward: number, balance: number) =>
     `✅ Верно! +${reward} монет${streak > 1 ? ` (серия ${streak}, бонус +${streak * 50})` : ""}. Баланс: ${balance}.`,
-  quizWrong: (correct: number, balance: number) => `❌ Неверно! Правильный ответ: ${correct}. Серия сброшена. Баланс: ${balance}.`,
-  quizTimeout: (correct: number, balance: number) => `⏰ Время вышло! Правильный ответ: ${correct}. Баланс: ${balance}.`,
+  quizWrong: (correct: number, balance: number) =>
+    `❌ Неверно! Правильный ответ: ${correct}. Серия сброшена. Баланс: ${balance}.`,
+  quizTimeout: (correct: number, balance: number) =>
+    `⏰ Время вышло! Правильный ответ: ${correct}. Баланс: ${balance}.`,
 
   // --- Help ---
   help: (cmd: (action: string) => string) =>
@@ -401,7 +471,10 @@ const EN: Messages = {
   waitStage: "Answer the bot's last question: with a button or with text.",
   rolesStep: (names: string[]) =>
     `🎚 Access levels. Current names:\n` +
-    names.slice(0, 6).map((n, i) => `${i + 1} — ${n}`).join("\n") +
+    names
+      .slice(0, 6)
+      .map((n, i) => `${i + 1} — ${n}`)
+      .join("\n") +
     `\n7 — ${names[6]}: only the chat founder, cannot be assigned.\n\n` +
     `Levels 1–4 can ban, mute, warn and read logs. Level 5+ can also assign levels with /role. ` +
     `You can only act on users with a lower level.\n\n` +
@@ -424,22 +497,27 @@ const EN: Messages = {
     "🔐 To continue, make me a chat admin with the right to ban and restrict members. Without it, bans and mutes won't work.",
   ready: "✅ Admin rights received. I'm ready to work! Commands: help",
   ownerOnly: "👑 The «Owner» level is only for the chat founder.",
-  notTgAdmin: "🚫 A level can only be given to a real chat admin. Make them a Telegram admin first.",
-  expired: (target: string) => `${target}, your punishment is over. But remember, it can always be issued again...`,
+  notTgAdmin:
+    "🚫 A level can only be given to a real chat admin. Make them a Telegram admin first.",
+  expired: (target: string) =>
+    `${target}, your punishment is over. But remember, it can always be issued again...`,
 
   // --- General ---
   groupOnly: "This works only in group chats.",
   noAccess: "⛔ This command is for chat admins only.",
   noTarget: "Specify a user: reply to their message or tag them as @username.",
-  badDuration: "Duration format: 30m, 2h, 3d or inf. Example: mute @user 3h spam.",
+  badDuration:
+    "Duration format: 30m, 2h, 3d or inf. Example: mute @user 3h spam.",
   cantTarget: "You can't act on this user: their level is not below yours.",
-  badRole: "Level must be a number 0–7 or a name, e.g. «Moderator». 0 removes admin rights.",
+  badRole:
+    "Level must be a number 0–7 or a name, e.g. «Moderator». 0 removes admin rights.",
   roleTooHigh: "You can't assign a level not below your own.",
   roleSet: (target: string, level: string) => `🎖 ${target} is now «${level}».`,
   roleRemoved: (target: string) => `🧹 ${target} has no admin rights anymore.`,
   banned: (target: string, until: string) => `🔨 ${target} banned ${until}.`,
   muted: (target: string, until: string) => `🔇 ${target} muted ${until}.`,
-  warned: (target: string, count: number, until: string) => `⚠️ ${target} got a warning ${until} (active: ${count}).`,
+  warned: (target: string, count: number, until: string) =>
+    `⚠️ ${target} got a warning ${until} (active: ${count}).`,
   unbanned: (target: string) => `✅ ${target} unbanned.`,
   unmuted: (target: string) => `🔊 ${target} unmuted.`,
   until: (date: string) => `until ${date}`,
@@ -458,24 +536,31 @@ const EN: Messages = {
   apiError: (detail: string) => `Telegram failed the action: ${detail}`,
 
   // --- Economy ---
-  balance: (name: string, amount: number) => `💰 ${name}, your balance is ${amount} coins.`,
-  dailyReady: (amount: number, balance: number) => `🎁 +${amount} coins. Balance: ${balance}.`,
-  dailyWait: (duration: string) => `⏳ You already claimed the bonus. Next in ${duration}. Patience, knight.`,
+  balance: (name: string, amount: number) =>
+    `💰 ${name}, your balance is ${amount} coins.`,
+  dailyReady: (amount: number, balance: number) =>
+    `🎁 +${amount} coins. Balance: ${balance}.`,
+  dailyWait: (duration: string) =>
+    `⏳ You already claimed the bonus. Next in ${duration}. Patience, knight.`,
   topEmpty: "Still empty, like a student's fridge.",
   topTitle: "🏆 Top 10 richest:",
-  giveNoTarget: "Couldn't find recipient. Reply to their message or write «give @username amount».",
+  giveNoTarget:
+    "Couldn't find recipient. Reply to their message or write «give @username amount».",
   giveBadAmount: "Amount must be a positive integer.",
   giveSelf: "You can't transfer to yourself.",
   giveInsufficient: "Insufficient coins. Balance: {balance}.",
-  giveSuccess: (from: string, to: string, amount: number) => `💸 ${from} sent ${amount} coins to ${to}.`,
+  giveSuccess: (from: string, to: string, amount: number) =>
+    `💸 ${from} sent ${amount} coins to ${to}.`,
 
   // --- Games: Coin Flip ---
   flipUsage: "Format: flip heads|tails amount. Example: flip heads 100",
   flipBadSide: "Side: heads or tails.",
   flipBadAmount: "Bet must be a positive integer.",
   flipInsufficient: "Insufficient coins. Balance: {balance}.",
-  flipWin: (side: string, amount: number, balance: number) => `🎉 It's ${side}! +${amount} coins. Balance: ${balance}.`,
-  flipLose: (side: string, amount: number, balance: number) => `😔 It's ${side}. −${amount} coins. Balance: ${balance}.`,
+  flipWin: (side: string, amount: number, balance: number) =>
+    `🎉 It's ${side}! +${amount} coins. Balance: ${balance}.`,
+  flipLose: (side: string, amount: number, balance: number) =>
+    `😔 It's ${side}. −${amount} coins. Balance: ${balance}.`,
 
   // --- Games: Card Duel ---
   aceUsage: "Format: duel @username amount. Example: duel @user 500",
@@ -484,7 +569,8 @@ const EN: Messages = {
   aceSelf: "You can't challenge yourself.",
   aceChallengeSent: (from: string, to: string, amount: number) =>
     `⚔️ ${from} challenged ${to} to a card duel for ${amount} coins! Reply «accept» or «decline».`,
-  aceAlreadyPending: "You already have an outgoing challenge. Wait for response or decline it.",
+  aceAlreadyPending:
+    "You already have an outgoing challenge. Wait for response or decline it.",
   aceTargetPending: "This player already has an incoming challenge.",
   aceNoChallenge: "No active challenge to you.",
   aceAccepted: (challenger: string, target: string, amount: number) =>
@@ -493,7 +579,14 @@ const EN: Messages = {
     `🛑 ${target} declined the duel from ${challenger}.`,
   aceDraw: (card1: string, card2: string, balance: number) =>
     `🤝 Draw! Both cards: ${card1}. Bets returned. Balance: ${balance}.`,
-  aceWin: (winner: string, loser: string, wCard: string, lCard: string, amount: number, balance: number) =>
+  aceWin: (
+    winner: string,
+    loser: string,
+    wCard: string,
+    lCard: string,
+    amount: number,
+    balance: number,
+  ) =>
     `🃏 ${winner}: ${wCard} vs ${loser}: ${lCard}\n🏆 ${winner} takes ${amount} coins! Balance: ${balance}.`,
 
   // --- Games: Dice ---
@@ -525,19 +618,32 @@ const EN: Messages = {
   rpsTargetPending: "This player already has an incoming challenge.",
   rpsNoChallenge: "No active challenge to you.",
   rpsBadChoice: "Choose: rock, paper, or scissors.",
-  rpsDraw: (choice: string, balance: number) => `🤝 Draw! Both chose ${choice}. Bets returned. Balance: ${balance}.`,
-  rpsWin: (winner: string, loser: string, wChoice: string, lChoice: string, amount: number, balance: number) =>
+  rpsDraw: (choice: string, balance: number) =>
+    `🤝 Draw! Both chose ${choice}. Bets returned. Balance: ${balance}.`,
+  rpsWin: (
+    winner: string,
+    loser: string,
+    wChoice: string,
+    lChoice: string,
+    amount: number,
+    balance: number,
+  ) =>
     `✂️ ${winner}: ${wChoice} beats ${loser}: ${lChoice}\n🏆 ${winner} takes ${amount} coins! Balance: ${balance}.`,
 
   // --- Games: Quiz ---
   quizStart: (question: string, options: string[]) =>
-    `🧠 Quiz Time!\n\n${question}\n\n` + options.map((o, i) => `${i + 1}. ${o}`).join("\n") + "\n\nReply with a number (1-4). Time: 30 sec.",
-  quizAlreadyActive: "You already have an active question. Answer it or wait for timeout.",
+    `🧠 Quiz Time!\n\n${question}\n\n` +
+    options.map((o, i) => `${i + 1}. ${o}`).join("\n") +
+    "\n\nReply with a number (1-4). Time: 30 sec.",
+  quizAlreadyActive:
+    "You already have an active question. Answer it or wait for timeout.",
   quizBadAnswer: "Enter a number from 1 to 4.",
   quizCorrect: (streak: number, reward: number, balance: number) =>
     `✅ Correct! +${reward} coins${streak > 1 ? ` (streak ${streak}, bonus +${streak * 50})` : ""}. Balance: ${balance}.`,
-  quizWrong: (correct: number, balance: number) => `❌ Wrong! Correct answer: ${correct}. Streak reset. Balance: ${balance}.`,
-  quizTimeout: (correct: number, balance: number) => `⏰ Time's up! Correct answer: ${correct}. Balance: ${balance}.`,
+  quizWrong: (correct: number, balance: number) =>
+    `❌ Wrong! Correct answer: ${correct}. Streak reset. Balance: ${balance}.`,
+  quizTimeout: (correct: number, balance: number) =>
+    `⏰ Time's up! Correct answer: ${correct}. Balance: ${balance}.`,
 
   // --- Help ---
   help: (cmd: (action: string) => string) =>

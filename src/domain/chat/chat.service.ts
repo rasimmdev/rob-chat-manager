@@ -18,7 +18,10 @@ import { MODERATION } from "@config/constants.js";
 export class ChatService {
   constructor(private readonly repo: ChatRepository) {}
 
-  async getOrCreateConfig(chatId: number, ownerId: number): Promise<ChatConfig> {
+  async getOrCreateConfig(
+    chatId: number,
+    ownerId: number,
+  ): Promise<ChatConfig> {
     let config = await this.repo.getConfig(chatId);
     if (!config) {
       config = createChatConfig(chatId, ownerId);
@@ -45,25 +48,47 @@ export class ChatService {
     if (!config) return [...MODERATION.ROLE_LEVELS];
 
     const custom = config.roleNames;
-    return [...MODERATION.ROLE_LEVELS].map((name, i) => custom[String(i + 1)] ?? name);
+    return [...MODERATION.ROLE_LEVELS].map(
+      (name, i) => custom[String(i + 1)] ?? name,
+    );
   }
 
-  async mergeRoleNames(chatId: number, partial: Record<string, string>): Promise<void> {
+  async mergeRoleNames(
+    chatId: number,
+    partial: Record<string, string>,
+  ): Promise<void> {
     await this.repo.mergeRoleNames(chatId, partial);
   }
 
   async getFilters(chatId: number): Promise<ChatConfig["filters"]> {
     const config = await this.repo.getConfig(chatId);
-    return config?.filters || { links: true, media: true, stickers: true, forwards: true };
+    return (
+      config?.filters || {
+        links: true,
+        media: true,
+        stickers: true,
+        forwards: true,
+      }
+    );
   }
 
-  async toggleFilter(chatId: number, key: keyof ChatConfig["filters"]): Promise<ChatConfig["filters"]> {
+  async toggleFilter(
+    chatId: number,
+    key: keyof ChatConfig["filters"],
+  ): Promise<ChatConfig["filters"]> {
     const config = await this.repo.getConfig(chatId);
     if (!config) throw new ValidationError("Chat not configured", { chatId });
 
     const updated = updateFilters(config, { [key]: !config.filters[key] });
     await this.repo.saveConfig(updated);
     return updated.filters;
+  }
+
+  async setFilters(
+    chatId: number,
+    filters: ChatConfig["filters"],
+  ): Promise<void> {
+    await this.repo.updateFilters(chatId, filters);
   }
 
   async getWelcome(chatId: number): Promise<string | null> {

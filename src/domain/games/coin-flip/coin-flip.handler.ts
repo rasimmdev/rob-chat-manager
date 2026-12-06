@@ -17,8 +17,8 @@ export class CoinFlipHandler implements GameHandler {
   constructor(private readonly economy: EconomyService) {}
 
   helpText(lang: "ru" | "en"): string {
-    const messages = t(lang);
-    return `${this.aliases[0]} heads|tails <amount> — ${messages.help(() => "").split("\n").find((l) => l.includes(this.aliases[0]))?.split("—")[1]?.trim() ?? "coin flip, win 2x"}`;
+    const alias = this.aliases[0] ?? "flip";
+    return `${alias} heads|tails <amount> — coin flip, win 2x`;
   }
 
   async play(ctx: GameContext): Promise<GameResult> {
@@ -26,25 +26,46 @@ export class CoinFlipHandler implements GameHandler {
     throw new Error("Use playWithChoice instead");
   }
 
-  async playWithChoice(ctx: GameContext, choice: "heads" | "tails"): Promise<GameResult> {
+  async playWithChoice(
+    ctx: GameContext,
+    choice: "heads" | "tails",
+  ): Promise<GameResult> {
     const { userId, bet, lang } = ctx;
     const messages = t(lang);
 
-    this.economy.validateBet(userId, await this.economy.getBalance(userId), bet, this.minBet);
+    this.economy.validateBet(
+      userId,
+      await this.economy.getBalance(userId),
+      bet,
+      this.minBet,
+    );
 
-    const { won, side, message: baseMessage } = resolveCoinFlip(choice, bet, lang);
+    const {
+      won,
+      side,
+      message: baseMessage,
+    } = resolveCoinFlip(choice, bet, lang);
     const newBalance = await this.economy.payoutCoinFlip(userId, won, bet);
 
-    const sideLabel = lang === "ru" ? (side === "heads" ? "орёл" : "решка") : side;
+    const sideLabel =
+      lang === "ru" ? (side === "heads" ? "орёл" : "решка") : side;
     const finalMessage = baseMessage.replace("0", String(newBalance));
 
-    return { message: finalMessage, balance: newBalance, metadata: { side, won } };
+    return {
+      message: finalMessage,
+      balance: newBalance,
+      metadata: { side, won },
+    };
   }
 
-  async parseChoice(args: string[], lang: "ru" | "en"): Promise<"heads" | "tails"> {
+  async parseChoice(
+    args: string[],
+    lang: "ru" | "en",
+  ): Promise<"heads" | "tails"> {
     const messages = t(lang);
     const choice = args[0]?.toLowerCase();
-    if (choice === "heads" || choice === "орёл" || choice === "орел") return "heads";
+    if (choice === "heads" || choice === "орёл" || choice === "орел")
+      return "heads";
     if (choice === "tails" || choice === "решка") return "tails";
     throw new ValidationError(messages.flipBadSide);
   }

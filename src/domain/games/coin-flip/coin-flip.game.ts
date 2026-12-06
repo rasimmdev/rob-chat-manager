@@ -37,8 +37,10 @@ export function resolveCoinFlip(
   const rolled = randomInt(0, 1) === 0 ? "heads" : "tails";
   const won = choice === rolled;
 
-  const sideLabel = lang === "ru" ? (rolled === "heads" ? "орёл" : "решка") : rolled;
-  const choiceLabel = lang === "ru" ? (choice === "heads" ? "орёл" : "решка") : choice;
+  const sideLabel =
+    lang === "ru" ? (rolled === "heads" ? "орёл" : "решка") : rolled;
+  const choiceLabel =
+    lang === "ru" ? (choice === "heads" ? "орёл" : "решка") : choice;
 
   let message: string;
   if (won) {

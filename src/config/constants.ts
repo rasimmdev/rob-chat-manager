@@ -36,7 +36,7 @@ export const GAMES = {
       "🍊🍊🍊": 10,
       "🍋🍋🍋": 8,
       "🍒🍒🍒": 5,
-      "any": 2, // any three matching
+      any: 2, // any three matching
     },
   },
   RPS: {

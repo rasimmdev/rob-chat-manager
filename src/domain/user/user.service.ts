@@ -51,13 +51,25 @@ export class UserService {
     return { user: updated, claimed: true };
   }
 
-  async transfer(fromId: number, toId: number, amount: number): Promise<[User, User]> {
+  async transfer(
+    fromId: number,
+    toId: number,
+    amount: number,
+  ): Promise<[User, User]> {
     if (fromId === toId) throw new ValidationError("Cannot transfer to self");
 
-    const [from, to] = await Promise.all([this.repo.get(fromId), this.repo.get(toId)]);
-    if (!from) throw new ValidationError("Sender not found", { userId: fromId });
+    const [from, to] = await Promise.all([
+      this.repo.get(fromId),
+      this.repo.get(toId),
+    ]);
+    if (!from)
+      throw new ValidationError("Sender not found", { userId: fromId });
     if (!to) throw new ValidationError("Recipient not found", { userId: toId });
-    if (!hasBalance(from, amount)) throw new ValidationError("Insufficient balance", { balance: from.balance, amount });
+    if (!hasBalance(from, amount))
+      throw new ValidationError("Insufficient balance", {
+        balance: from.balance,
+        amount,
+      });
 
     const [updatedFrom, updatedTo] = transferBalance(from, to, amount);
     await Promise.all([this.repo.save(updatedFrom), this.repo.save(updatedTo)]);
@@ -79,7 +91,11 @@ export class UserService {
   async subtractBalance(userId: number, amount: number): Promise<User> {
     const user = await this.repo.get(userId);
     if (!user) throw new ValidationError("User not found", { userId });
-    if (!hasBalance(user, amount)) throw new ValidationError("Insufficient balance", { balance: user.balance, amount });
+    if (!hasBalance(user, amount))
+      throw new ValidationError("Insufficient balance", {
+        balance: user.balance,
+        amount,
+      });
     const updated = { ...user, balance: user.balance - amount };
     await this.repo.save(updated);
     return updated;

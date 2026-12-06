@@ -18,19 +18,31 @@ export function createChatConfig(chatId: number, ownerId: number): ChatConfig {
   };
 }
 
-export function mergeRoleNames(config: ChatConfig, partial: Record<string, string>): ChatConfig {
+export function mergeRoleNames(
+  config: ChatConfig,
+  partial: Record<string, string>,
+): ChatConfig {
   return { ...config, roleNames: { ...config.roleNames, ...partial } };
 }
 
-export function updateFilters(config: ChatConfig, filters: Partial<ChatFilters>): ChatConfig {
+export function updateFilters(
+  config: ChatConfig,
+  filters: Partial<ChatFilters>,
+): ChatConfig {
   return { ...config, filters: { ...config.filters, ...filters } };
 }
 
-export function updateLanguage(config: ChatConfig, language: string): ChatConfig {
+export function updateLanguage(
+  config: ChatConfig,
+  language: string,
+): ChatConfig {
   return { ...config, language: language as "ru" | "en" };
 }
 
-export function updateWelcome(config: ChatConfig, text: string | null): ChatConfig {
+export function updateWelcome(
+  config: ChatConfig,
+  text: string | null,
+): ChatConfig {
   return { ...config, welcomeMessage: text };
 }
 

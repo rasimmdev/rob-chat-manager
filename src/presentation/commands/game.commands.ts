@@ -69,17 +69,25 @@ export function createGameCommands(
   }
 
   async function handleQuizAnswer(ctx: CommandContext): Promise<void> {
-    const answer = parseInt(ctx.args[0], 10);
+    const answer = parseInt(ctx.args[0] ?? "", 10);
     if (isNaN(answer) || answer < 1 || answer > 4) {
       await send(ctx, t(ctx.lang).quizBadAnswer);
       return;
     }
 
-    const result = await quiz.answer({ userId: ctx.message.from!.id, answer, lang: ctx.lang });
+    const result = await quiz.answer({
+      userId: ctx.message.from!.id,
+      answer,
+      lang: ctx.lang,
+    });
     await send(ctx, result.message, { parse_mode: "HTML" });
   }
 }
 
-async function send(ctx: CommandContext, text: string, extra: Record<string, unknown> = {}): Promise<void> {
+async function send(
+  ctx: CommandContext,
+  text: string,
+  extra: Record<string, unknown> = {},
+): Promise<void> {
   console.log(`[GAME] ${text}`);
 }

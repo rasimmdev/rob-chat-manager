@@ -44,10 +44,18 @@ export class QuizHandler implements GameHandler {
     const { question, options } = session.question;
     const message = messages.quizStart(question, options);
 
-    return { message, balance: await this.economy.getBalance(userId), metadata: { session } };
+    return {
+      message,
+      balance: await this.economy.getBalance(userId),
+      metadata: { session },
+    };
   }
 
-  async answer(ctx: { userId: number; answer: number; lang: "ru" | "en" }): Promise<GameResult> {
+  async answer(ctx: {
+    userId: number;
+    answer: number;
+    lang: "ru" | "en";
+  }): Promise<GameResult> {
     const { userId, answer, lang } = ctx;
     const messages = t(lang);
 
@@ -55,10 +63,13 @@ export class QuizHandler implements GameHandler {
     if (!session) throw new ValidationError("No active quiz");
     if (isExpired(session)) {
       await this.kv.deleteQuizSession(userId);
-      throw new ValidationError(messages.quizTimeout(session.question.correctIndex + 1, 0));
+      throw new ValidationError(
+        messages.quizTimeout(session.question.correctIndex + 1, 0),
+      );
     }
 
-    if (answer < 1 || answer > 4) throw new ValidationError(messages.quizBadAnswer);
+    if (answer < 1 || answer > 4)
+      throw new ValidationError(messages.quizBadAnswer);
 
     const { correct, reward, newStreak } = checkAnswer(session, answer - 1);
     await this.kv.deleteQuizSession(userId);
@@ -71,9 +82,16 @@ export class QuizHandler implements GameHandler {
       message = messages.quizCorrect(newStreak, reward, newBalance);
     } else {
       newBalance = await this.economy.getBalance(userId);
-      message = messages.quizWrong(session.question.correctIndex + 1, newBalance);
+      message = messages.quizWrong(
+        session.question.correctIndex + 1,
+        newBalance,
+      );
     }
 
-    return { message, balance: newBalance, metadata: { correct, reward, streak: newStreak } };
+    return {
+      message,
+      balance: newBalance,
+      metadata: { correct, reward, streak: newStreak },
+    };
   }
 }

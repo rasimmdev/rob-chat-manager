@@ -9,14 +9,15 @@ export class ChatRepository {
   constructor(private readonly kv: KvStore) {}
 
   async getConfig(chatId: number): Promise<ChatConfig | null> {
-    const [language, ownerId, roleNames, filters, welcome, rules] = await Promise.all([
-      this.kv.getChatLanguage(chatId),
-      this.kv.getChatOwner(chatId),
-      this.kv.getRoleNames(chatId),
-      this.kv.getFilters(chatId),
-      this.kv.getWelcome(chatId),
-      this.kv.getRules(chatId),
-    ]);
+    const [language, ownerId, roleNames, filters, welcome, rules] =
+      await Promise.all([
+        this.kv.getChatLanguage(chatId),
+        this.kv.getChatOwner(chatId),
+        this.kv.getRoleNames(chatId),
+        this.kv.getFilters(chatId),
+        this.kv.getWelcome(chatId),
+        this.kv.getRules(chatId),
+      ]);
 
     if (!language && !ownerId) return null;
 
@@ -25,7 +26,12 @@ export class ChatRepository {
       language: (language as "ru" | "en") || "ru",
       ownerId: ownerId || 0,
       roleNames: roleNames || {},
-      filters: filters || { links: true, media: true, stickers: true, forwards: true },
+      filters: filters || {
+        links: true,
+        media: true,
+        stickers: true,
+        forwards: true,
+      },
       welcomeMessage: welcome,
       rules,
     };
@@ -40,15 +46,23 @@ export class ChatRepository {
       config.welcomeMessage
         ? this.kv.setWelcome(config.id, config.welcomeMessage)
         : this.kv.setWelcome(config.id, null),
-      config.rules ? this.kv.setRules(config.id, config.rules) : Promise.resolve(),
+      config.rules
+        ? this.kv.setRules(config.id, config.rules)
+        : Promise.resolve(),
     ]);
   }
 
-  async mergeRoleNames(chatId: number, partial: Record<string, string>): Promise<void> {
+  async mergeRoleNames(
+    chatId: number,
+    partial: Record<string, string>,
+  ): Promise<void> {
     await this.kv.mergeRoleNames(chatId, partial);
   }
 
-  async updateFilters(chatId: number, filters: Partial<ChatConfig["filters"]>): Promise<void> {
+  async updateFilters(
+    chatId: number,
+    filters: Partial<ChatConfig["filters"]>,
+  ): Promise<void> {
     const current = await this.kv.getFilters(chatId);
     await this.kv.setFilters(chatId, { ...current, ...filters });
   }

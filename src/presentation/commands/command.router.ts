@@ -23,7 +23,10 @@ export class CommandRouter {
   private userHandlers = new Map<string, CommandHandler>();
   private adminHandlers = new Map<string, CommandHandler>();
   private setupHandlers = new Map<string, CommandHandler>();
-  private callbackHandlers = new Map<string, (cq: TgCallbackQuery, lang: Language) => Promise<void>>();
+  private callbackHandlers = new Map<
+    string,
+    (cq: TgCallbackQuery, lang: Language) => Promise<void>
+  >();
 
   registerUser(action: string, handler: CommandHandler): void {
     this.userHandlers.set(action, handler);
@@ -37,11 +40,18 @@ export class CommandRouter {
     this.setupHandlers.set(action, handler);
   }
 
-  registerCallback(dataPrefix: string, handler: (cq: TgCallbackQuery, lang: Language) => Promise<void>): void {
+  registerCallback(
+    dataPrefix: string,
+    handler: (cq: TgCallbackQuery, lang: Language) => Promise<void>,
+  ): void {
     this.callbackHandlers.set(dataPrefix, handler);
   }
 
-  async routeMessage(message: TgMessage, lang: Language, isGroup: boolean): Promise<boolean> {
+  async routeMessage(
+    message: TgMessage,
+    lang: Language,
+    isGroup: boolean,
+  ): Promise<boolean> {
     if (!message.text) return false;
 
     const text = message.text.trim();
@@ -58,6 +68,13 @@ export class CommandRouter {
 
     if (!action) return false;
 
+    const send = async (
+      text: string,
+      extra: Record<string, unknown> = {},
+    ): Promise<void> => {
+      console.log("Would send:", text, extra);
+    };
+
     const ctx: CommandContext = {
       message,
       args,
@@ -65,6 +82,7 @@ export class CommandRouter {
       lang,
       isGroup,
       isPrivate: message.chat.type === "private",
+      send,
     };
 
     // Setup flow
@@ -76,7 +94,7 @@ export class CommandRouter {
     // Admin commands
     if (ADMIN_ACTIONS.includes(action as any)) {
       if (!isGroup) {
-        await this.send(ctx, t(lang).groupOnly);
+        await ctx.send(t(lang).groupOnly);
         return true;
       }
       // Admin level check happens in handler
@@ -110,7 +128,11 @@ export class CommandRouter {
     return false;
   }
 
-  private async send(ctx: CommandContext, text: string, extra: Record<string, unknown> = {}): Promise<void> {
+  private async send(
+    ctx: CommandContext,
+    text: string,
+    extra: Record<string, unknown> = {},
+  ): Promise<void> {
     // This will be implemented with actual Telegram API in main.ts
     console.log("Would send:", text);
   }

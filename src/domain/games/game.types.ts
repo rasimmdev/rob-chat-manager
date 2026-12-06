@@ -35,7 +35,16 @@ export type GameHandler = {
   helpText: (lang: "ru" | "en") => string;
   play: (ctx: GameContext) => Promise<GameResult>;
   playChallenge?: (ctx: ChallengeGameContext) => Promise<ChallengeGameResult>;
-  acceptChallenge?: (ctx: { userId: number; targetId: number; choice?: string }) => Promise<GameResult>;
-  declineChallenge?: (ctx: { userId: number; targetId: number }) => Promise<GameResult>;
-  getPendingChallenge?: (userId: number) => Promise<{ targetId: number; bet: number } | null>;
+  acceptChallenge?: (ctx: {
+    userId: number;
+    targetId: number;
+    choice?: string;
+  }) => Promise<GameResult>;
+  declineChallenge?: (ctx: {
+    userId: number;
+    targetId: number;
+  }) => Promise<GameResult>;
+  getPendingChallenge?: (
+    userId: number,
+  ) => Promise<{ targetId: number; bet: number } | null>;
 };

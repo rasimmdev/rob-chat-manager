@@ -9,7 +9,7 @@ import { UserService } from "@domain/user/user.service.js";
 import { ValidationError, PermissionError } from "@core/errors.js";
 import { t } from "@core/i18n.js";
 import { parseDuration } from "@core/utils.js";
-import { MODERATION, TIME } from "@config/constants.js";
+import { MODERATION, TIME, UNIT_ALIASES } from "@config/constants.js";
 import { link } from "@presentation/telegram/formatters.js";
 
 export function createAdminCommands(
@@ -30,7 +30,10 @@ export function createAdminCommands(
     rules: async (ctx) => await manageRules(ctx),
   };
 
-  async function moderate(ctx: CommandContext, action: "ban" | "mute" | "warn"): Promise<void> {
+  async function moderate(
+    ctx: CommandContext,
+    action: "ban" | "mute" | "warn",
+  ): Promise<void> {
     const messages = t(ctx.lang);
     const adminLevel = await getAdminLevel(ctx);
     if (adminLevel < MODERATION.MOD_MIN_LEVEL) return; // Silent ignore
@@ -51,72 +54,76 @@ export function createAdminCommands(
       return;
     }
 
-    let duration = { ms: null, label: null };
+    let duration: { ms: number | null; label: string | null } = {
+      ms: null,
+      label: null,
+    };
     let reason = "";
     if (ctx.args.length > 0) {
       const firstArg = ctx.args[0];
-      // Check if first arg is duration
-      const parsed = parseDuration(firstArg, MODERATION.MAX_DURATION_MS, TIME.FOREVER_WORDS, TIME.UNIT_MS, TIME.UNIT_ALIASES);
-      if (parsed) {
-        duration = parsed;
-        reason = ctx.args.slice(1).join(" ").replace(/^,\s*/, "");
-      } else {
+      if (!firstArg) {
         reason = ctx.args.join(" ");
+      } else {
+        const parsed = parseDuration(
+          firstArg,
+          MODERATION.MAX_DURATION_MS,
+          new Set(TIME.FOREVER_WORDS),
+          TIME.UNIT_MS,
+          UNIT_ALIASES,
+        );
+        if (parsed) {
+          duration = parsed;
+          reason = ctx.args.slice(1).join(" ").replace(/^,\s*/, "");
+        } else {
+          reason = ctx.args.join(" ");
+        }
       }
     }
 
-    const until = duration.ms ? Math.floor((Date.now() + duration.ms) / 1000) : null;
-    const untilText = until ? moderation.formatUntil(until, messages) : messages.forever;
+    const until = duration.ms
+      ? Math.floor((Date.now() + duration.ms) / 1000)
+      : null;
+    const untilText = until
+      ? moderation.formatUntil(until, messages)
+      : messages.forever;
 
     try {
       let result;
+      const baseCtx = {
+        chatId: ctx.message.chat.id,
+        adminId: ctx.message.from!.id,
+        adminName: ctx.message.from!.first_name || "Admin",
+        adminLevel,
+        targetId,
+        targetName: "User",
+        targetLevel,
+        reason,
+        until,
+        durationLabel: duration.label,
+      };
       if (action === "ban") {
-        result = await moderation.applyBan({
-          chatId: ctx.message.chat.id,
-          adminId: ctx.message.from!.id,
-          adminName: ctx.message.from!.first_name || "Admin",
-          targetId,
-          targetName: "User", // Will be resolved
-          action: "ban",
-          reason,
-          until,
-          durationLabel: duration.label,
-        });
+        result = await moderation.applyBan({ ...baseCtx, action: "ban" });
       } else if (action === "mute") {
-        result = await moderation.applyMute({
-          chatId: ctx.message.chat.id,
-          adminId: ctx.message.from!.id,
-          adminName: ctx.message.from!.first_name || "Admin",
-          targetId,
-          targetName: "User",
-          action: "mute",
-          reason,
-          until,
-          durationLabel: duration.label,
-        });
+        result = await moderation.applyMute({ ...baseCtx, action: "mute" });
       } else {
-        const { record, warnCount } = await moderation.applyWarn({
-          chatId: ctx.message.chat.id,
-          adminId: ctx.message.from!.id,
-          adminName: ctx.message.from!.first_name || "Admin",
-          targetId,
-          targetName: "User",
+        const { record } = await moderation.applyWarn({
+          ...baseCtx,
           action: "warn",
-          reason,
-          until,
-          durationLabel: duration.label,
         });
         result = record;
       }
 
       const targetLink = link(targetId, "User");
-      const adminLink = link(ctx.message.from!.id, ctx.message.from!.first_name || "Admin");
+      const adminLink = link(
+        ctx.message.from!.id,
+        ctx.message.from!.first_name || "Admin",
+      );
       const lines = [
         action === "ban"
           ? messages.banned(targetLink, untilText)
           : action === "mute"
-          ? messages.muted(targetLink, untilText)
-          : messages.warned(targetLink, 1, untilText),
+            ? messages.muted(targetLink, untilText)
+            : messages.warned(targetLink, 1, untilText),
         `${messages.adminBy}: ${adminLink}`,
       ];
       if (reason) lines.push(`${messages.reason}: ${reason}`);
@@ -130,7 +137,10 @@ export function createAdminCommands(
     }
   }
 
-  async function lift(ctx: CommandContext, action: "unban" | "unmute"): Promise<void> {
+  async function lift(
+    ctx: CommandContext,
+    action: "unban" | "unmute",
+  ): Promise<void> {
     const messages = t(ctx.lang);
     const adminLevel = await getAdminLevel(ctx);
     if (adminLevel < MODERATION.MOD_MIN_LEVEL) return;
@@ -152,45 +162,49 @@ export function createAdminCommands(
     }
 
     try {
+      const baseCtx = {
+        chatId: ctx.message.chat.id,
+        adminId: ctx.message.from!.id,
+        adminName: ctx.message.from!.first_name || "Admin",
+        adminLevel,
+        targetId,
+        targetName: "User",
+        targetLevel,
+        reason: "",
+        until: null,
+        durationLabel: null,
+      };
       if (action === "unban") {
-        await moderation.removeBan({
-          chatId: ctx.message.chat.id,
-          adminId: ctx.message.from!.id,
-          adminName: ctx.message.from!.first_name || "Admin",
-          targetId,
-          targetName: "User",
-          action: "unban",
-          reason: "",
-          until: null,
-          durationLabel: null,
-        });
+        await moderation.removeBan({ ...baseCtx, action: "unban" });
       } else {
-        await moderation.removeMute({
-          chatId: ctx.message.chat.id,
-          adminId: ctx.message.from!.id,
-          adminName: ctx.message.from!.first_name || "Admin",
-          targetId,
-          targetName: "User",
-          action: "unmute",
-          reason: "",
-          until: null,
-          durationLabel: null,
-        });
+        await moderation.removeMute({ ...baseCtx, action: "unmute" });
       }
 
       const targetLink = link(targetId, "User");
-      await send(ctx, action === "unban" ? messages.unbanned(targetLink) : messages.unmuted(targetLink), { parse_mode: "HTML" });
+      await send(
+        ctx,
+        action === "unban"
+          ? messages.unbanned(targetLink)
+          : messages.unmuted(targetLink),
+        { parse_mode: "HTML" },
+      );
     } catch (e) {
       await send(ctx, messages.apiError(String(e)));
     }
   }
 
-  async function showList(ctx: CommandContext, kind: "ban" | "mute"): Promise<void> {
+  async function showList(
+    ctx: CommandContext,
+    kind: "ban" | "mute",
+  ): Promise<void> {
     const messages = t(ctx.lang);
     const adminLevel = await getAdminLevel(ctx);
     if (adminLevel < MODERATION.MOD_MIN_LEVEL) return;
 
-    const list = kind === "ban" ? await moderation.getBanList(ctx.message.chat.id) : await moderation.getMuteList(ctx.message.chat.id);
+    const list =
+      kind === "ban"
+        ? await moderation.getBanList(ctx.message.chat.id)
+        : await moderation.getMuteList(ctx.message.chat.id);
     const ids = Object.keys(list);
 
     if (ids.length === 0) {
@@ -198,13 +212,17 @@ export function createAdminCommands(
       return;
     }
 
-    const lines = ids.map((id) => {
+    const lines = ids.flatMap((id) => {
       const rec = list[id];
-      const until = rec.until ? moderation.formatUntil(rec.until, messages) : messages.forever;
-      return `${link(Number(id), rec.target.name)} — ${until}`;
+      if (!rec) return [];
+      const until = rec.until
+        ? moderation.formatUntil(rec.until, messages)
+        : messages.forever;
+      return [`${link(Number(id), rec.target.name)} — ${until}`];
     });
 
-    const title = kind === "ban" ? messages.banlistTitle : messages.mutelistTitle;
+    const title =
+      kind === "ban" ? messages.banlistTitle : messages.mutelistTitle;
     await send(ctx, `${title}\n${lines.join("\n")}`, { parse_mode: "HTML" });
   }
 
@@ -224,7 +242,9 @@ export function createAdminCommands(
       return `${fmtDate(e.at)} · ${e.action}${duration} · ${link(e.target.id, e.target.name)} · ${e.reason || "—"} · ${link(e.admin.id, e.admin.name)}`;
     });
 
-    await send(ctx, `${messages.logsTitle}\n${lines.join("\n")}`, { parse_mode: "HTML" });
+    await send(ctx, `${messages.logsTitle}\n${lines.join("\n")}`, {
+      parse_mode: "HTML",
+    });
   }
 
   async function setRole(ctx: CommandContext): Promise<void> {
@@ -245,7 +265,9 @@ export function createAdminCommands(
       return;
     }
 
-    const roleInput = ctx.args.slice(ctx.args.findIndex((a) => !a.startsWith("@")) + 1).join(" ");
+    const roleInput = ctx.args
+      .slice(ctx.args.findIndex((a) => !a.startsWith("@")) + 1)
+      .join(" ");
     if (!roleInput) {
       await send(ctx, messages.badRole);
       return;
@@ -277,7 +299,13 @@ export function createAdminCommands(
 
     const targetLink = link(targetId, "User");
     const levelName = names[level - 1] || `Level ${level}`;
-    await send(ctx, level === 0 ? messages.roleRemoved(targetLink) : messages.roleSet(targetLink, levelName), { parse_mode: "HTML" });
+    await send(
+      ctx,
+      level === 0
+        ? messages.roleRemoved(targetLink)
+        : messages.roleSet(targetLink, levelName),
+      { parse_mode: "HTML" },
+    );
   }
 
   async function manageRules(ctx: CommandContext): Promise<void> {
@@ -288,7 +316,7 @@ export function createAdminCommands(
     const setMatch = text.match(/^(?:правила|rules)\s+(?:задать|set)\s+(.+)$/i);
     if (setMatch) {
       if (adminLevel < MODERATION.ROLE_MIN_LEVEL) return;
-      const rulesText = setMatch[1].trim();
+      const rulesText = setMatch[1]?.trim() ?? "";
       if (!rulesText) {
         await send(ctx, messages.rulesNeedText);
         return;
@@ -313,12 +341,16 @@ async function getAdminLevel(ctx: CommandContext): Promise<number> {
   return 0; // Placeholder
 }
 
-async function getUserLevel(ctx: CommandContext, userId: number): Promise<number> {
+async function getUserLevel(
+  ctx: CommandContext,
+  userId: number,
+): Promise<number> {
   return 0; // Placeholder
 }
 
 async function parseTarget(ctx: CommandContext): Promise<number | null> {
-  if (ctx.message.reply_to_message?.from?.id) return ctx.message.reply_to_message.from.id;
+  if (ctx.message.reply_to_message?.from?.id)
+    return ctx.message.reply_to_message.from.id;
   const mention = ctx.args.find((a) => a.startsWith("@"));
   if (mention) return null; // Placeholder for username lookup
   return null;
@@ -332,15 +364,24 @@ function parseLevelInput(input: string, names: string[]): number | null {
   if (!normalized) return null;
 
   for (let i = 0; i < names.length; i++) {
-    if (names[i].toLowerCase().replace(/[.\s]/g, "") === normalized) return i + 1;
+    const name = names[i];
+    if (name && name.toLowerCase().replace(/[.\s]/g, "") === normalized)
+      return i + 1;
   }
   return null;
 }
 
 function fmtDate(unixSec: number): string {
-  return new Date(unixSec * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC";
+  return (
+    new Date(unixSec * 1000).toISOString().slice(0, 16).replace("T", " ") +
+    " UTC"
+  );
 }
 
-async function send(ctx: CommandContext, text: string, extra: Record<string, unknown> = {}): Promise<void> {
+async function send(
+  ctx: CommandContext,
+  text: string,
+  extra: Record<string, unknown> = {},
+): Promise<void> {
   console.log(`[ADMIN] ${text}`);
 }

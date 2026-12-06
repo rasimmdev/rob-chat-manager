@@ -35,7 +35,9 @@ export class ExpiryTracker {
 
       for (const entry of entries) {
         try {
-          await this.telegram.sendMessage(chatId, t(entry.user), { parse_mode: "HTML" });
+          await this.telegram.sendMessage(chatId, t(entry.user), {
+            parse_mode: "HTML",
+          });
         } catch (err) {
           console.error("Expiry notification failed:", err);
         }

@@ -14,7 +14,10 @@ export interface SlotsResult {
 
 export function spinSlots(): SlotsResult {
   const { SYMBOLS, PAYTABLE } = GAMES.SLOTS;
-  const reels = Array.from({ length: GAMES.SLOTS.REELS }, () => SYMBOLS[randomInt(0, SYMBOLS.length - 1)]!);
+  const reels = Array.from(
+    { length: GAMES.SLOTS.REELS },
+    () => SYMBOLS[randomInt(0, SYMBOLS.length - 1)]!,
+  );
 
   // Check for winning combinations
   const combo = reels.join("");

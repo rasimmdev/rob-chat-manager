@@ -24,13 +24,23 @@ export class SlotsHandler implements GameHandler {
     const { userId, bet, lang } = ctx;
     const messages = t(lang);
 
-    this.economy.validateBet(userId, await this.economy.getBalance(userId), bet, this.minBet);
+    this.economy.validateBet(
+      userId,
+      await this.economy.getBalance(userId),
+      bet,
+      this.minBet,
+    );
 
     const result = spinSlots();
     const winAmount = result.win * bet;
     const newBalance = await this.economy.payoutSlots(userId, winAmount);
 
-    const message = messages.slotsSpin(result.reels, winAmount, newBalance, result.combo);
+    const message = messages.slotsSpin(
+      result.reels,
+      winAmount,
+      newBalance,
+      result.combo,
+    );
 
     return { message, balance: newBalance, metadata: result };
   }

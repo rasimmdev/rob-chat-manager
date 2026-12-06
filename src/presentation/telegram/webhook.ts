@@ -11,7 +11,10 @@ export interface WebhookContext {
   update: TgUpdate;
 }
 
-export async function handleWebhook(request: Request, env: Env): Promise<Response> {
+export async function handleWebhook(
+  request: Request,
+  env: Env,
+): Promise<Response> {
   const url = new URL(request.url);
 
   // Setup endpoint
@@ -39,7 +42,9 @@ export async function handleWebhook(request: Request, env: Env): Promise<Respons
 
   // Process update asynchronously, always return 200 to Telegram
   const api = new TelegramApi(env);
-  processUpdate(update, env, api).catch((err) => console.error("Update processing failed:", err));
+  processUpdate(update, env, api).catch((err) =>
+    console.error("Update processing failed:", err),
+  );
 
   return new Response("ok");
 }
@@ -52,15 +57,19 @@ async function handleSetWebhook(request: Request, env: Env): Promise<Response> {
 
   const url = new URL(request.url);
   const api = new TelegramApi(env);
-  const result = await api.setWebhook(`${url.origin}/webhook`, env.WEBHOOK_SECRET, [
-    "message",
-    "callback_query",
-    "my_chat_member",
-  ]);
+  const result = await api.setWebhook(
+    `${url.origin}/webhook`,
+    env.WEBHOOK_SECRET,
+    ["message", "callback_query", "my_chat_member"],
+  );
   return Response.json(result);
 }
 
-async function processUpdate(update: TgUpdate, env: Env, api: TelegramApi): Promise<void> {
+async function processUpdate(
+  update: TgUpdate,
+  env: Env,
+  api: TelegramApi,
+): Promise<void> {
   // This will be wired to the command router in main.ts
   // For now, just log
   console.log("Processing update:", update.update_id);

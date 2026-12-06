@@ -10,17 +10,42 @@ import { normLevelName } from "./utils.js";
 
 /** Resolve language for a chat */
 export async function resolveChatLanguage(
-  getKv: (key: string) => Promise<string | null>,
+  store: { getChatLanguage(chatId: number): Promise<string | null> },
   chatId: number,
 ): Promise<Language> {
-  const stored = await getKv(`cl:${chatId}`);
+  const stored = await store.getChatLanguage(chatId);
   return (stored as Language) ?? DEFAULT_LANGUAGE;
 }
 
 /** Get localized messages for a language — only message functions, not command aliases */
 export function t(lang: Language): Omit<Messages, keyof CommandAliases> {
   const all = getMessages(lang);
-  const { cmd_balance, cmd_daily, cmd_top, cmd_give, cmd_flip, cmd_ace, cmd_dice, cmd_slots, cmd_rps, cmd_quiz, cmd_accept, cmd_decline, cmd_ban, cmd_unban, cmd_mute, cmd_unmute, cmd_warn, cmd_banlist, cmd_mutelist, cmd_logs, cmd_role, cmd_rules, cmd_help, ...messages } = all;
+  const {
+    cmd_balance,
+    cmd_daily,
+    cmd_top,
+    cmd_give,
+    cmd_flip,
+    cmd_ace,
+    cmd_dice,
+    cmd_slots,
+    cmd_rps,
+    cmd_quiz,
+    cmd_accept,
+    cmd_decline,
+    cmd_ban,
+    cmd_unban,
+    cmd_mute,
+    cmd_unmute,
+    cmd_warn,
+    cmd_banlist,
+    cmd_mutelist,
+    cmd_logs,
+    cmd_role,
+    cmd_rules,
+    cmd_help,
+    ...messages
+  } = all;
   return messages as Omit<Messages, keyof CommandAliases>;
 }
 
@@ -62,7 +87,11 @@ export function canonicalCommand(lang: Language, action: string): string {
 }
 
 /** Check if a word matches any alias for an action in a language */
-export function matchesCommand(lang: Language, word: string, action: string): boolean {
+export function matchesCommand(
+  lang: Language,
+  word: string,
+  action: string,
+): boolean {
   const aliases = getCommandAliases(lang);
   const key = `cmd_${action}` as keyof CommandAliases;
   return aliases[key]?.includes(word.toLowerCase()) ?? false;
@@ -81,7 +110,11 @@ export function findAction(lang: Language, word: string): string | null {
 }
 
 /** Format admin level name for display */
-export function formatLevelName(lang: Language, level: number, customNames: Record<string, string>): string {
+export function formatLevelName(
+  lang: Language,
+  level: number,
+  customNames: Record<string, string>,
+): string {
   const baseNames = lang === "ru" ? ADMIN_LEVELS : ADMIN_LEVELS;
   const custom = customNames[String(level)];
   const base = baseNames[level - 1];
@@ -89,7 +122,10 @@ export function formatLevelName(lang: Language, level: number, customNames: Reco
 }
 
 /** Parse level from user input (number or name) */
-export function parseLevelInput(input: string, customNames: Record<string, string>): number | null {
+export function parseLevelInput(
+  input: string,
+  customNames: Record<string, string>,
+): number | null {
   const trimmed = input.trim();
   if (/^[0-7]$/.test(trimmed)) return Number(trimmed);
 

@@ -24,7 +24,10 @@ export class DiceHandler implements GameHandler {
     throw new Error("Use playWithNumber instead");
   }
 
-  async playWithNumber(ctx: GameContext, targetNumber: number): Promise<GameResult> {
+  async playWithNumber(
+    ctx: GameContext,
+    targetNumber: number,
+  ): Promise<GameResult> {
     const { userId, bet, lang } = ctx;
     const messages = t(lang);
 
@@ -32,16 +35,30 @@ export class DiceHandler implements GameHandler {
       throw new ValidationError(messages.diceBadNumber);
     }
 
-    this.economy.validateBet(userId, await this.economy.getBalance(userId), bet, this.minBet);
+    this.economy.validateBet(
+      userId,
+      await this.economy.getBalance(userId),
+      bet,
+      this.minBet,
+    );
 
     const { rolled, won } = playDice(targetNumber);
     const newBalance = await this.economy.payoutDice(userId, won, bet);
 
     const message = won
-      ? messages.diceWin(rolled, targetNumber, bet * GAMES.DICE.MULTIPLIER, newBalance)
+      ? messages.diceWin(
+          rolled,
+          targetNumber,
+          bet * GAMES.DICE.MULTIPLIER,
+          newBalance,
+        )
       : messages.diceLose(rolled, targetNumber, bet, newBalance);
 
-    return { message, balance: newBalance, metadata: { rolled, target: targetNumber, won } };
+    return {
+      message,
+      balance: newBalance,
+      metadata: { rolled, target: targetNumber, won },
+    };
   }
 
   parseNumber(arg: string): number {

@@ -3,7 +3,15 @@
  * Cloudflare Worker with scheduled cron and webhook endpoints.
  */
 
-import type { Env, TgUpdate, TgMessage, TgCallbackQuery, TgChatMemberUpdate, TgChatMember, Language } from "./core/types.js";
+import type {
+  Env,
+  TgUpdate,
+  TgMessage,
+  TgCallbackQuery,
+  TgChatMemberUpdate,
+  TgChatMember,
+  Language,
+} from "./core/types.js";
 import { KvStore } from "./core/kv.js";
 import { TelegramApi } from "./presentation/telegram/api.js";
 import { handleWebhook } from "./presentation/telegram/webhook.js";
@@ -63,9 +71,17 @@ function createContainer(env: Env): Container {
   // Services
   const userService = new UserService(userRepo);
   const chatService = new ChatService(chatRepo);
-  const moderation = new ModerationService(moderationRepo, userService, chatService);
+  const moderation = new ModerationService(
+    moderationRepo,
+    userService,
+    chatService,
+  );
   const economy = new EconomyService(userService);
-  const expiryTracker = new ExpiryTracker(moderationRepo, chatService, telegram);
+  const expiryTracker = new ExpiryTracker(
+    moderationRepo,
+    chatService,
+    telegram,
+  );
 
   // Game handlers
   const coinFlip = new CoinFlipHandler(economy);
@@ -75,18 +91,56 @@ function createContainer(env: Env): Container {
   const cardDuel = new CardDuelHandler(economy, kv);
   const rps = new RpsHandler(economy, kv);
 
-  return { kv, telegram, userService, chatService, moderation, economy, expiryTracker, coinFlip, dice, slots, quiz, cardDuel, rps };
+  return {
+    kv,
+    telegram,
+    userService,
+    chatService,
+    moderation,
+    economy,
+    expiryTracker,
+    coinFlip,
+    dice,
+    slots,
+    quiz,
+    cardDuel,
+    rps,
+  };
 }
 
 // --- Command Router Setup ---
 function setupRouter(container: Container): void {
-  const { userService, economy, coinFlip, dice, slots, quiz, cardDuel, rps, moderation, chatService, telegram } = container;
+  const {
+    userService,
+    economy,
+    coinFlip,
+    dice,
+    slots,
+    quiz,
+    cardDuel,
+    rps,
+    moderation,
+    chatService,
+    telegram,
+  } = container;
 
   // User commands
-  const userCmds = createUserCommands(userService, economy, coinFlip, dice, slots, quiz, cardDuel, rps);
+  const userCmds = createUserCommands(
+    userService,
+    economy,
+    coinFlip,
+    dice,
+    slots,
+    quiz,
+    cardDuel,
+    rps,
+  );
   for (const [action, handler] of Object.entries(userCmds)) {
     commandRouter.registerUser(action, async (ctx) => {
-      await handler({ ...ctx, send: (text, extra) => sendMessage(container, ctx, text, extra) });
+      await handler({
+        ...ctx,
+        send: (text, extra) => sendMessage(container, ctx, text, extra),
+      });
     });
   }
 
@@ -94,7 +148,10 @@ function setupRouter(container: Container): void {
   const adminCmds = createAdminCommands(moderation, chatService, userService);
   for (const [action, handler] of Object.entries(adminCmds)) {
     commandRouter.registerAdmin(action, async (ctx) => {
-      await handler({ ...ctx, send: (text, extra) => sendMessage(container, ctx, text, extra) });
+      await handler({
+        ...ctx,
+        send: (text, extra) => sendMessage(container, ctx, text, extra),
+      });
     });
   }
 
@@ -102,7 +159,10 @@ function setupRouter(container: Container): void {
   const setupCmds = createSetupCommands(chatService, container.kv);
   for (const [action, handler] of Object.entries(setupCmds)) {
     commandRouter.registerSetup(action, async (ctx) => {
-      await handler({ ...ctx, send: (text, extra) => sendMessage(container, ctx, text, extra) });
+      await handler({
+        ...ctx,
+        send: (text, extra) => sendMessage(container, ctx, text, extra),
+      });
     });
   }
 
@@ -110,7 +170,10 @@ function setupRouter(container: Container): void {
   const gameCmds = createGameCommands(cardDuel, rps, quiz);
   for (const [action, handler] of Object.entries(gameCmds)) {
     commandRouter.registerUser(action, async (ctx) => {
-      await handler({ ...ctx, send: (text, extra) => sendMessage(container, ctx, text, extra) });
+      await handler({
+        ...ctx,
+        send: (text, extra) => sendMessage(container, ctx, text, extra),
+      });
     });
   }
 }
@@ -122,20 +185,32 @@ async function sendMessage(
   text: string,
   extra: Record<string, unknown> = {},
 ): Promise<void> {
-  await container.telegram.sendMessage(ctx.message.chat.id, text, { parse_mode: "HTML", ...extra });
+  await container.telegram.sendMessage(ctx.message.chat.id, text, {
+    parse_mode: "HTML",
+    ...extra,
+  });
 }
 
 // --- Update Handlers ---
-async function handleMyChatMember(update: TgChatMemberUpdate, container: Container): Promise<void> {
+async function handleMyChatMember(
+  update: TgChatMemberUpdate,
+  container: Container,
+): Promise<void> {
   const { telegram, chatService } = container;
   const chat = update.chat;
   if (!chat || (chat.type !== "group" && chat.type !== "supergroup")) return;
 
   const next = update.new_chat_member?.status;
   const prev = update.old_chat_member?.status;
-  const joined = (next === "member" || next === "administrator") && (prev === "left" || prev === "kicked");
-  const hadRights = prev === "administrator" && update.old_chat_member?.can_restrict_members === true;
-  const gotRights = next === "administrator" && update.new_chat_member?.can_restrict_members === true;
+  const joined =
+    (next === "member" || next === "administrator") &&
+    (prev === "left" || prev === "kicked");
+  const hadRights =
+    prev === "administrator" &&
+    update.old_chat_member?.can_restrict_members === true;
+  const gotRights =
+    next === "administrator" &&
+    update.new_chat_member?.can_restrict_members === true;
 
   if (!joined && gotRights && !hadRights) {
     const lang = (await chatService.getLanguage(chat.id)) as Language;
@@ -147,16 +222,28 @@ async function handleMyChatMember(update: TgChatMemberUpdate, container: Contain
 
   // Find founder
   const admins = await telegram.getChatAdministrators(chat.id);
-  const founder = admins.ok ? admins.result.find((m: TgChatMember) => m.status === "creator") : null;
-  if (!founder) { await telegram.sendMessage(chat.id, t("ru" as Language).noFounder); return; }
+  const founder =
+    admins.ok && admins.result
+      ? admins.result.find((m: TgChatMember) => m.status === "creator")
+      : null;
+  if (!founder) {
+    await telegram.sendMessage(chat.id, t("ru" as Language).noFounder);
+    return;
+  }
 
   const ownerId = founder.user.id;
   await container.kv.setChatOwner(chat.id, ownerId);
   await container.kv.setAdminLevel(chat.id, ownerId, MODERATION.OWNER_LEVEL);
-  await container.kv.setSetupState(ownerId, { chatId: chat.id, stage: "start" });
+  await container.kv.setSetupState(ownerId, {
+    chatId: chat.id,
+    stage: "start",
+  });
 
   // Try DM founder
-  const intro = await telegram.sendMessage(ownerId, t("ru" as Language).setupIntro);
+  const intro = await telegram.sendMessage(
+    ownerId,
+    t("ru" as Language).setupIntro,
+  );
   if (intro.ok) return;
 
   // Fallback: button in group
@@ -165,20 +252,35 @@ async function handleMyChatMember(update: TgChatMemberUpdate, container: Contain
   const lang = (await chatService.getLanguage(chat.id)) as Language;
   const T = t(lang);
   const note = await telegram.sendMessage(chat.id, T.setupHint, {
-    reply_markup: { inline_keyboard: [[{ text: T.setupOpen, url: `https://t.me/${me.result!.username}?start=setup_${chat.id}` }]] },
+    reply_markup: {
+      inline_keyboard: [
+        [
+          {
+            text: T.setupOpen,
+            url: `https://t.me/${me.result!.username}?start=setup_${chat.id}`,
+          },
+        ],
+      ],
+    },
   });
-  if (note.ok && note.result?.message_id) await container.kv.setSetupMessageId(chat.id, note.result.message_id);
+  if (note.ok && note.result?.message_id)
+    await container.kv.setSetupMessageId(chat.id, note.result.message_id);
 }
 
-async function handleCallback(cq: TgCallbackQuery, container: Container): Promise<void> {
+async function handleCallback(
+  cq: TgCallbackQuery,
+  container: Container,
+): Promise<void> {
   const { telegram, chatService, kv, cardDuel, rps, quiz } = container;
-  const ack = (extra: Record<string, unknown> = {}) => { telegram.answerCallbackQuery(cq.id, extra); };
+  const ack = (extra: Record<string, unknown> = {}) => {
+    telegram.answerCallbackQuery(cq.id, extra);
+  };
   const msg = cq.message;
   if (!msg?.chat || msg.chat.type !== "private") return ack();
 
   const st = await kv.getSetupState(cq.from.id);
   if (!st) return ack();
-  if ((await kv.getChatOwner(st.chatId)) !== String(cq.from.id)) return ack();
+  if ((await kv.getChatOwner(st.chatId)) !== cq.from.id) return ack();
 
   const data = cq.data ?? "";
   const dmId = msg.chat.id;
@@ -191,7 +293,10 @@ async function handleCallback(cq: TgCallbackQuery, container: Container): Promis
     await kv.setSetupState(cq.from.id, { chatId: st.chatId, stage: "roles" });
     await ack();
     await telegram.editMessageText(dmId, msg.message_id, t(lang).langSet);
-    await telegram.sendMessage(dmId, t(lang).rolesStep(await chatService.getRoleNames(st.chatId)));
+    await telegram.sendMessage(
+      dmId,
+      t(lang).rolesStep(await chatService.getRoleNames(st.chatId)),
+    );
     return;
   }
 
@@ -202,14 +307,40 @@ async function handleCallback(cq: TgCallbackQuery, container: Container): Promis
   const fMatch = /^flt:(links|media|stickers|forwards)$/.exec(data);
   if (fMatch && st.stage === "filters") {
     const filters = await chatService.getFilters(st.chatId);
-    filters[fMatch[1] as keyof typeof filters] = !filters[fMatch[1] as keyof typeof filters];
-    await chatService.toggleFilter(st.chatId, fMatch[1] as keyof typeof filters);
+    filters[fMatch[1] as keyof typeof filters] =
+      !filters[fMatch[1] as keyof typeof filters];
+    await chatService.toggleFilter(
+      st.chatId,
+      fMatch[1] as keyof typeof filters,
+    );
     await ack();
-    await telegram.editMessageReplyMarkup(dmId, msg.message_id, { reply_markup: { inline_keyboard: [
-      [{ text: `${filters.links ? "✅" : "🚫"} ${T.fLinks}`, callback_data: "flt:links" }, { text: `${filters.media ? "✅" : "🚫"} ${T.fMedia}`, callback_data: "flt:media" }],
-      [{ text: `${filters.stickers ? "✅" : "🚫"} ${T.fStickers}`, callback_data: "flt:stickers" }, { text: `${filters.forwards ? "✅" : "🚫"} ${T.fForwards}`, callback_data: "flt:forwards" }],
-      [{ text: T.fNext, callback_data: "flt:next" }],
-    ]}});
+    await telegram.editMessageReplyMarkup(dmId, msg.message_id, {
+      reply_markup: {
+        inline_keyboard: [
+          [
+            {
+              text: `${filters.links ? "✅" : "🚫"} ${T.fLinks}`,
+              callback_data: "flt:links",
+            },
+            {
+              text: `${filters.media ? "✅" : "🚫"} ${T.fMedia}`,
+              callback_data: "flt:media",
+            },
+          ],
+          [
+            {
+              text: `${filters.stickers ? "✅" : "🚫"} ${T.fStickers}`,
+              callback_data: "flt:stickers",
+            },
+            {
+              text: `${filters.forwards ? "✅" : "🚫"} ${T.fForwards}`,
+              callback_data: "flt:forwards",
+            },
+          ],
+          [{ text: T.fNext, callback_data: "flt:next" }],
+        ],
+      },
+    });
     return;
   }
 
@@ -232,7 +363,9 @@ async function handleCallback(cq: TgCallbackQuery, container: Container): Promis
     const answer = parseInt(data.slice(5), 10);
     if (answer >= 1 && answer <= 4) {
       const result = await quiz.answer({ userId: cq.from.id, answer, lang });
-      await telegram.editMessageText(dmId, msg.message_id, result.message, { parse_mode: "HTML" });
+      await telegram.editMessageText(dmId, msg.message_id, result.message, {
+        parse_mode: "HTML",
+      });
     }
     return ack();
   }
@@ -240,8 +373,12 @@ async function handleCallback(cq: TgCallbackQuery, container: Container): Promis
   return ack();
 }
 
-async function handleMessage(msg: TgMessage, container: Container): Promise<void> {
-  const { telegram, chatService, userService, moderation, economy, kv } = container;
+async function handleMessage(
+  msg: TgMessage,
+  container: Container,
+): Promise<void> {
+  const { telegram, chatService, userService, moderation, economy, kv } =
+    container;
 
   if (!msg.from || msg.from.is_bot) return;
   if (typeof msg.text !== "string") return;
@@ -258,7 +395,14 @@ async function handleMessage(msg: TgMessage, container: Container): Promise<void
     if (welcome) {
       for (const member of msg.new_chat_members) {
         if (member.is_bot) continue;
-        await telegram.sendMessage(chatId, welcome.replace("{user}", link(member.id, member.first_name || "User")), { parse_mode: "HTML" });
+        await telegram.sendMessage(
+          chatId,
+          welcome.replace(
+            "{user}",
+            link(member.id, member.first_name || "User"),
+          ),
+          { parse_mode: "HTML" },
+        );
       }
     }
     return;
@@ -269,8 +413,18 @@ async function handleMessage(msg: TgMessage, container: Container): Promise<void
     const filters = await chatService.getFilters(chatId);
     const entities = [...(msg.entities ?? []), ...(msg.caption_entities ?? [])];
     const violates =
-      (!filters.links && entities.some((e) => e.type === "url" || e.type === "text_link")) ||
-      (!filters.media && ["photo", "video", "document", "audio", "voice", "video_note", "animation"].some((k) => msg[k as keyof TgMessage])) ||
+      (!filters.links &&
+        entities.some((e) => e.type === "url" || e.type === "text_link")) ||
+      (!filters.media &&
+        [
+          "photo",
+          "video",
+          "document",
+          "audio",
+          "voice",
+          "video_note",
+          "animation",
+        ].some((k) => msg[k as keyof TgMessage])) ||
       (!filters.stickers && msg.sticker) ||
       (!filters.forwards && (msg.forward_origin || msg.forward_date));
 
@@ -296,7 +450,10 @@ async function handleMessage(msg: TgMessage, container: Container): Promise<void
     const param = text.split(/\s+/)[1] ?? "";
     if (param.startsWith("setup_")) {
       const chatId = Number(param.slice("setup_".length));
-      if (Number.isSafeInteger(chatId) && (await kv.getChatOwner(chatId)) === String(msg.from.id)) {
+      if (
+        Number.isSafeInteger(chatId) &&
+        (await kv.getChatOwner(chatId)) === msg.from.id
+      ) {
         await kv.deleteSetupMessageId(chatId);
         await kv.setSetupState(msg.from.id, { chatId, stage: "start" });
         await telegram.sendMessage(msg.chat.id, t("ru").setupIntro);
@@ -307,7 +464,10 @@ async function handleMessage(msg: TgMessage, container: Container): Promise<void
     }
     const lang = await resolveChatLanguage(kv, msg.chat.id);
     const messages = t(lang);
-    await telegram.sendMessage(msg.chat.id, messages.help((a) => (messages as any)[`cmd_${a}`]?.[0] ?? a));
+    await telegram.sendMessage(
+      msg.chat.id,
+      messages.help((a) => (messages as any)[`cmd_${a}`]?.[0] ?? a),
+    );
     return;
   }
 
@@ -316,10 +476,20 @@ async function handleMessage(msg: TgMessage, container: Container): Promise<void
   await commandRouter.routeMessage(msg, lang, isGroup);
 }
 
-async function getAdminLevel(container: Container, chatId: number, userId: number): Promise<number> {
-  if (userId === (await container.kv.getChatOwner(chatId))) return MODERATION.OWNER_LEVEL;
+async function getAdminLevel(
+  container: Container,
+  chatId: number,
+  userId: number,
+): Promise<number> {
+  if (userId === (await container.kv.getChatOwner(chatId)))
+    return MODERATION.OWNER_LEVEL;
   const member = await container.telegram.getChatMember(chatId, userId);
-  if (member.ok && (member.result.status === "creator" || member.result.status === "administrator")) {
+  if (
+    member.ok &&
+    member.result &&
+    (member.result.status === "creator" ||
+      member.result.status === "administrator")
+  ) {
     return await container.kv.getAdminLevel(chatId, userId);
   }
   return 0;
@@ -339,7 +509,11 @@ export default {
     return handleWebhook(request, env);
   },
 
-  async scheduled(event: ScheduledEvent, env: Env, ctx: ExecutionContext): Promise<void> {
+  async scheduled(
+    event: ScheduledEvent,
+    env: Env,
+    ctx: ExecutionContext,
+  ): Promise<void> {
     const container = createContainer(env);
     const { expiryTracker } = container;
     ctx.waitUntil(expiryTracker.processExpired());

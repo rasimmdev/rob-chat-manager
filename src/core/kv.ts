@@ -4,7 +4,18 @@
  */
 
 import type { KVNamespace } from "./types.js";
-import type { User, ChatConfig, AdminLevel, ModerationRecord, ExpiryEntry, CardChallenge, RpsChallenge, QuizSession, SetupState, ChatFilters } from "./types.js";
+import type {
+  User,
+  ChatConfig,
+  AdminLevel,
+  ModerationRecord,
+  ExpiryEntry,
+  CardChallenge,
+  RpsChallenge,
+  QuizSession,
+  SetupState,
+  ChatFilters,
+} from "./types.js";
 import { KvError } from "./errors.js";
 
 export class KvStore {
@@ -76,13 +87,21 @@ export class KvStore {
 
   async getRoleNames(chatId: number): Promise<Record<string, string>> {
     try {
-      return ((await this.kv.get(`rn:${chatId}`, "json")) as Record<string, string>) ?? {};
+      return (
+        ((await this.kv.get(`rn:${chatId}`, "json")) as Record<
+          string,
+          string
+        >) ?? {}
+      );
     } catch (e) {
       throw new KvError("get", `rn:${chatId}`, e as Error);
     }
   }
 
-  async setRoleNames(chatId: number, names: Record<string, string>): Promise<void> {
+  async setRoleNames(
+    chatId: number,
+    names: Record<string, string>,
+  ): Promise<void> {
     try {
       await this.kv.put(`rn:${chatId}`, JSON.stringify(names));
     } catch (e) {
@@ -90,14 +109,26 @@ export class KvStore {
     }
   }
 
-  async mergeRoleNames(chatId: number, partial: Record<string, string>): Promise<void> {
+  async mergeRoleNames(
+    chatId: number,
+    partial: Record<string, string>,
+  ): Promise<void> {
     const current = await this.getRoleNames(chatId);
     await this.setRoleNames(chatId, { ...current, ...partial });
   }
 
   async getFilters(chatId: number): Promise<ChatFilters> {
     try {
-      return ((await this.kv.get(`flt:${chatId}`, "json")) as ChatFilters) ?? {};
+      const defaults: ChatFilters = {
+        links: true,
+        media: true,
+        stickers: true,
+        forwards: true,
+      };
+      return (
+        ((await this.kv.get(`flt:${chatId}`, "json")) as ChatFilters | null) ??
+        defaults
+      );
     } catch (e) {
       throw new KvError("get", `flt:${chatId}`, e as Error);
     }
@@ -154,25 +185,46 @@ export class KvStore {
     }
   }
 
-  async setAdminLevel(chatId: number, userId: number, level: number): Promise<void> {
+  async setAdminLevel(
+    chatId: number,
+    userId: number,
+    level: number,
+  ): Promise<void> {
     try {
       if (level === 0) await this.kv.delete(`adm:${chatId}:${userId}`);
       else await this.kv.put(`adm:${chatId}:${userId}`, String(level));
     } catch (e) {
-      throw new KvError(level === 0 ? "delete" : "put", `adm:${chatId}:${userId}`, e as Error);
+      throw new KvError(
+        level === 0 ? "delete" : "put",
+        `adm:${chatId}:${userId}`,
+        e as Error,
+      );
     }
   }
 
   // --- Moderation records ---
-  async getRecords(kind: "bl" | "ml", chatId: number): Promise<Record<string, ModerationRecord>> {
+  async getRecords(
+    kind: "bl" | "ml",
+    chatId: number,
+  ): Promise<Record<string, ModerationRecord>> {
     try {
-      return ((await this.kv.get(`${kind}:${chatId}`, "json")) as Record<string, ModerationRecord>) ?? {};
+      return (
+        ((await this.kv.get(`${kind}:${chatId}`, "json")) as Record<
+          string,
+          ModerationRecord
+        >) ?? {}
+      );
     } catch (e) {
       throw new KvError("get", `${kind}:${chatId}`, e as Error);
     }
   }
 
-  async setRecord(kind: "bl" | "ml", chatId: number, userId: number, record: ModerationRecord | null): Promise<void> {
+  async setRecord(
+    kind: "bl" | "ml",
+    chatId: number,
+    userId: number,
+    record: ModerationRecord | null,
+  ): Promise<void> {
     try {
       const map = await this.getRecords(kind, chatId);
       const key = String(userId);
@@ -184,7 +236,10 @@ export class KvStore {
     }
   }
 
-  async getActiveRecords(kind: "bl" | "ml", chatId: number): Promise<Record<string, ModerationRecord>> {
+  async getActiveRecords(
+    kind: "bl" | "ml",
+    chatId: number,
+  ): Promise<Record<string, ModerationRecord>> {
     const map = await this.getRecords(kind, chatId);
     const now = Math.floor(Date.now() / 1000);
     const active: Record<string, ModerationRecord> = {};
@@ -198,17 +253,27 @@ export class KvStore {
   }
 
   // --- Warnings ---
-  async getWarnings(chatId: number, userId: number): Promise<(number | null)[]> {
+  async getWarnings(
+    chatId: number,
+    userId: number,
+  ): Promise<(number | null)[]> {
     try {
       const now = Math.floor(Date.now() / 1000);
-      const list = ((await this.kv.get(`wr:${chatId}:${userId}`, "json")) as (number | null)[]) ?? [];
+      const list =
+        ((await this.kv.get(`wr:${chatId}:${userId}`, "json")) as (
+          number | null
+        )[]) ?? [];
       return list.filter((u) => u === null || u > now);
     } catch (e) {
       throw new KvError("get", `wr:${chatId}:${userId}`, e as Error);
     }
   }
 
-  async addWarning(chatId: number, userId: number, until: number | null): Promise<number> {
+  async addWarning(
+    chatId: number,
+    userId: number,
+    until: number | null,
+  ): Promise<number> {
     try {
       const list = await this.getWarnings(chatId, userId);
       list.push(until);
@@ -241,7 +306,12 @@ export class KvStore {
     if (entry.kind === "mute") {
       // Replace existing mute for same user/chat
       const filtered = list.filter(
-        (e) => !(e.kind === "mute" && e.chatId === entry.chatId && e.user.id === entry.user.id),
+        (e) =>
+          !(
+            e.kind === "mute" &&
+            e.chatId === entry.chatId &&
+            e.user.id === entry.user.id
+          ),
       );
       if (entry.at) filtered.push(entry);
       await this.setExpiryIndex(filtered.slice(-2000)); // EXPIRY_LIMIT
@@ -251,10 +321,21 @@ export class KvStore {
     }
   }
 
-  async removeExpiry(chatId: number, userId: number, kind: "mute" | "warn", at: number): Promise<void> {
+  async removeExpiry(
+    chatId: number,
+    userId: number,
+    kind: "mute" | "warn",
+    at: number,
+  ): Promise<void> {
     const list = await this.getExpiryIndex();
     const filtered = list.filter(
-      (e) => !(e.kind === kind && e.chatId === chatId && e.user.id === userId && e.at === at),
+      (e) =>
+        !(
+          e.kind === kind &&
+          e.chatId === chatId &&
+          e.user.id === userId &&
+          e.at === at
+        ),
     );
     await this.setExpiryIndex(filtered);
   }
@@ -263,7 +344,8 @@ export class KvStore {
   async addLog(chatId: number, entry: ModerationRecord): Promise<void> {
     try {
       const key = `log:${chatId}`;
-      const list = ((await this.kv.get(key, "json")) as ModerationRecord[]) ?? [];
+      const list =
+        ((await this.kv.get(key, "json")) as ModerationRecord[]) ?? [];
       list.push(entry);
       if (list.length > 500) list.splice(0, list.length - 500); // LOG_LIMIT
       await this.kv.put(key, JSON.stringify(list));
@@ -274,7 +356,9 @@ export class KvStore {
 
   async getLogs(chatId: number, limit: number): Promise<ModerationRecord[]> {
     try {
-      const list = ((await this.kv.get(`log:${chatId}`, "json")) as ModerationRecord[]) ?? [];
+      const list =
+        ((await this.kv.get(`log:${chatId}`, "json")) as ModerationRecord[]) ??
+        [];
       return list.slice(-limit).reverse();
     } catch (e) {
       throw new KvError("get", `log:${chatId}`, e as Error);
@@ -332,19 +416,29 @@ export class KvStore {
   }
 
   // --- Card challenges ---
-  async getCardChallenge(chatId: number, fromId: number): Promise<CardChallenge | null> {
+  async getCardChallenge(
+    chatId: number,
+    fromId: number,
+  ): Promise<CardChallenge | null> {
     try {
-      return (await this.kv.get(`chal:${chatId}:${fromId}`, "json")) as CardChallenge | null;
+      return (await this.kv.get(
+        `chal:${chatId}:${fromId}`,
+        "json",
+      )) as CardChallenge | null;
     } catch (e) {
       throw new KvError("get", `chal:${chatId}:${fromId}`, e as Error);
     }
   }
 
-  async setCardChallenge(challenge: CardChallenge): Promise<void> {
+  async setCardChallenge(
+    chatId: number,
+    fromId: number,
+    challenge: CardChallenge,
+  ): Promise<void> {
     try {
-      await this.kv.put(`chal:${challenge.from.id}:${challenge.to.id}`, JSON.stringify(challenge));
+      await this.kv.put(`chal:${chatId}:${fromId}`, JSON.stringify(challenge));
     } catch (e) {
-      throw new KvError("put", `chal:${challenge.from.id}:${challenge.to.id}`, e as Error);
+      throw new KvError("put", `chal:${chatId}:${fromId}`, e as Error);
     }
   }
 
@@ -357,19 +451,32 @@ export class KvStore {
   }
 
   // --- RPS challenges ---
-  async getRpsChallenge(chatId: number, fromId: number): Promise<RpsChallenge | null> {
+  async getRpsChallenge(
+    chatId: number,
+    fromId: number,
+  ): Promise<RpsChallenge | null> {
     try {
-      return (await this.kv.get(`rps_chal:${chatId}:${fromId}`, "json")) as RpsChallenge | null;
+      return (await this.kv.get(
+        `rps_chal:${chatId}:${fromId}`,
+        "json",
+      )) as RpsChallenge | null;
     } catch (e) {
       throw new KvError("get", `rps_chal:${chatId}:${fromId}`, e as Error);
     }
   }
 
-  async setRpsChallenge(challenge: RpsChallenge): Promise<void> {
+  async setRpsChallenge(
+    chatId: number,
+    fromId: number,
+    challenge: RpsChallenge,
+  ): Promise<void> {
     try {
-      await this.kv.put(`rps_chal:${challenge.from.id}:${challenge.to.id}`, JSON.stringify(challenge));
+      await this.kv.put(
+        `rps_chal:${chatId}:${fromId}`,
+        JSON.stringify(challenge),
+      );
     } catch (e) {
-      throw new KvError("put", `rps_chal:${challenge.from.id}:${challenge.to.id}`, e as Error);
+      throw new KvError("put", `rps_chal:${chatId}:${fromId}`, e as Error);
     }
   }
 
@@ -384,7 +491,10 @@ export class KvStore {
   // --- Quiz sessions ---
   async getQuizSession(userId: number): Promise<QuizSession | null> {
     try {
-      return (await this.kv.get(`quiz:${userId}`, "json")) as QuizSession | null;
+      return (await this.kv.get(
+        `quiz:${userId}`,
+        "json",
+      )) as QuizSession | null;
     } catch (e) {
       throw new KvError("get", `quiz:${userId}`, e as Error);
     }
@@ -410,7 +520,9 @@ export class KvStore {
   async getAllUsers(): Promise<User[]> {
     try {
       const { keys } = await this.kv.list({ prefix: "u:", limit: 10000 });
-      const users = await Promise.all(keys.map((k) => this.kv.get(k.name, "json")));
+      const users = await Promise.all(
+        keys.map((k) => this.kv.get(k.name, "json")),
+      );
       return users.filter((u): u is User => u !== null);
     } catch (e) {
       throw new KvError("list", "u:", e as Error);
